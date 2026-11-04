@@ -1,0 +1,1228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GLSL Cue List</title>
+<meta name="description" content="Line up GLSL shaders as cues and play them one by one with GO. Runs in the browser.">
+<meta name="theme-color" content="#0a0b0e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0b0e'/%3E%3Crect x='6' y='8' width='20' height='3' rx='1' fill='%23e8eaef'/%3E%3Crect x='6' y='14.5' width='20' height='3' rx='1' fill='%237cf0c4'/%3E%3Crect x='6' y='21' width='20' height='3' rx='1' fill='%23e8eaef'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0a0b0e; --ed:#0c0e12; --panel:#101217; --panel2:#151820; --line:#1f222a; --line2:#2a2e38;
+  --text:#e8eaef; --text2:#b3b8c3; --muted:#7c8290; --faint:#4b505c;
+  --accent:#7cf0c4; --accent-ink:#04221a; --accent-dim:rgba(124,240,196,.10); --accent-line:rgba(124,240,196,.34);
+  --err:#ff6b6b; --err-dim:rgba(255,107,107,.10); --warn:#ffc46b;
+  --mono:"SF Mono",SFMono-Regular,"JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.6 var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent-line);outline-offset:2px}
+code,kbd{font-family:var(--mono)}
+kbd{font-size:.85em;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--panel2);color:var(--text2)}
+[hidden]{display:none!important}
+.grow{flex:1}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#262a33;border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:#343944;background-clip:padding-box;border:2px solid transparent}
+::-webkit-scrollbar-corner{background:transparent}
+
+/* ===== Layout ===== */
+.app{display:grid;grid-template-rows:52px minmax(0,1fr);height:100vh}
+.top{display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line);min-width:0}
+.logo{white-space:nowrap;user-select:none;font-family:var(--mono);font-weight:700;font-size:14px;letter-spacing:.14em}
+.logo b{color:var(--accent)}
+.sep{width:1px;height:20px;background:var(--line2);flex-shrink:0}
+.show-name{min-width:80px;width:260px;height:32px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--text);font:inherit;font-size:13.5px}
+.show-name:hover{border-color:var(--line2)}
+.show-name:focus{border-color:var(--line2);background:var(--panel)}
+.show-name::placeholder{color:var(--faint)}
+.lang{display:flex;height:32px;border:1px solid var(--line2);border-radius:8px;overflow:hidden;flex-shrink:0}
+.lang-btn{padding:0 10px;font-size:12px;color:var(--muted);white-space:nowrap}
+.lang-btn:hover{color:var(--text)}
+.lang-btn.on{background:var(--accent-dim);color:var(--accent)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,38%);min-height:0}
+
+/* ===== Buttons & fields ===== */
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border:1px solid var(--line2);border-radius:7px;font-size:12px;color:var(--text2);background:var(--panel2);white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:#3a3f4b;color:var(--text)}
+.btn.on{border-color:var(--accent-line);color:var(--accent);background:var(--accent-dim)}
+.btn.ghost{background:transparent}
+.btn.danger:hover{border-color:var(--err);color:var(--err)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn svg{flex-shrink:0}
+.icbtn{width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:7px;color:var(--text2);flex-shrink:0}
+.icbtn:hover{border-color:#3a3f4b;color:var(--text)}
+.icbtn.danger:hover{border-color:var(--err);color:var(--err)}
+.icbtn:disabled{opacity:.35;cursor:default}
+.inp{height:28px;background:var(--panel2);border:1px solid var(--line2);border-radius:7px;color:var(--text);padding:0 8px;font:inherit;font-size:12.5px}
+.inp:focus{border-color:var(--accent-line);outline:none}
+.inp:disabled{opacity:.4}
+.seg{display:flex;height:28px;border:1px solid var(--line2);border-radius:7px;overflow:hidden}
+.seg button{padding:0 10px;font-size:12px;color:var(--muted);white-space:nowrap}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--accent-dim);color:var(--accent)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--faint);flex-shrink:0}
+.dot.ok{background:var(--accent);box-shadow:0 0 8px rgba(124,240,196,.55)}
+.dot.err{background:var(--err);box-shadow:0 0 8px rgba(255,107,107,.55)}
+.dot.warn{background:var(--warn);box-shadow:0 0 8px rgba(255,196,107,.5)}
+
+/* ===== Transport ===== */
+.list-area{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+.transport{display:flex;align-items:center;gap:14px;padding:16px;border-bottom:1px solid var(--line)}
+.go{width:136px;height:76px;flex-shrink:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:700 28px/1 var(--mono);letter-spacing:.14em;box-shadow:0 0 0 4px var(--accent-dim)}
+.go:hover{filter:brightness(1.07)}
+.go:disabled{opacity:.3;cursor:default;filter:none;box-shadow:none}
+.go.hit{animation:hit .3s ease-out}
+@keyframes hit{from{filter:brightness(1.5);box-shadow:0 0 0 10px var(--accent-dim)}}
+.stop{height:76px;padding:0 18px;flex-shrink:0;border:1px solid var(--line2);border-radius:12px;font:600 14px var(--mono);letter-spacing:.12em;color:var(--text2)}
+.stop:hover{border-color:var(--err);color:var(--err)}
+.np{display:grid;gap:2px;min-width:0;flex:1;padding-left:4px}
+.np-row{display:flex;gap:10px;align-items:baseline;min-width:0}
+.np-k{font:11px var(--mono);letter-spacing:.12em;color:var(--muted);width:44px;flex-shrink:0;text-transform:uppercase}
+.np-v{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2)}
+.np-v.live{color:var(--accent)}
+.np-v .n{font-family:var(--mono);font-size:13px;color:var(--muted);margin-right:8px}
+.err-badge{justify-self:start;margin-top:4px;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--err);padding:1px 8px;border:1px solid rgba(255,107,107,.35);border-radius:6px;background:var(--err-dim)}
+
+/* ===== Cue list ===== */
+.cues{flex:1;overflow:auto;min-height:0}
+.cue-head,.cue{display:grid;grid-template-columns:52px 32px minmax(0,1fr) 110px 18px;align-items:center;gap:8px;padding:0 16px}
+.cue-head{height:30px;font:11px var(--mono);letter-spacing:.1em;color:var(--muted);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1;text-transform:uppercase}
+.cue{height:42px;border-bottom:1px solid var(--line);user-select:none;cursor:default}
+.cue:hover{background:var(--panel)}
+.cue.sel{background:var(--panel2);box-shadow:inset 3px 0 0 var(--text2)}
+.cue.live{box-shadow:inset 3px 0 0 var(--accent)}
+.cue.live .c-name{color:var(--accent)}
+.cue.dragging{opacity:.4}
+.cue.drop-before{box-shadow:inset 0 2px 0 var(--accent)}
+.cue.drop-after{box-shadow:inset 0 -2px 0 var(--accent)}
+.c-state{font:11px var(--mono);color:var(--accent);letter-spacing:.08em}
+.c-state .nx{display:inline-block;padding:0 5px;border:1px solid var(--line2);border-radius:4px;color:var(--text2);font-size:10px}
+.c-num{font:12.5px var(--mono);color:var(--muted)}
+.c-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-trans{font:12px var(--mono);color:var(--muted);white-space:nowrap}
+.empty{padding:28px 16px;color:var(--muted);font-size:13px;line-height:1.8}
+.list-foot{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px;border-top:1px solid var(--line);align-items:center}
+.keys{margin-left:auto;font-size:11.5px;color:var(--muted);white-space:nowrap}
+
+/* ===== Side: preview & inspector ===== */
+.side{display:flex;flex-direction:column;min-height:0;overflow:auto}
+.pv{padding:14px 16px;border-bottom:1px solid var(--line)}
+.pv-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.res{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.pv-box{position:relative;aspect-ratio:16/9;background:#000;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.pv-box canvas{width:100%;height:100%;display:block}
+.pv-off{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:12px;padding:12px;text-align:center}
+.out-status{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:12px;color:var(--text2);line-height:1.5}
+.out-status .dot{margin-top:5px}
+.out-status.warn{color:var(--warn)}
+.insp{padding:14px 16px 18px;display:flex;flex-direction:column;flex:1;min-height:0}
+.insp-none{color:var(--muted);font-size:13px;padding:8px 0}
+.insp-body{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.insp-head{display:flex;align-items:center;gap:6px}
+.insp-num{font:13px var(--mono);color:var(--muted);min-width:22px}
+.insp-head .inp{flex:1;min-width:0;font-size:13.5px;height:30px}
+.insp-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.insp-row .inp[type=number]{width:72px}
+.code-h{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:4px}
+.cstat{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11.5px}
+.cstat.ok{color:var(--accent)} .cstat.err{color:var(--err)}
+textarea.code{flex:1;min-height:280px;resize:vertical;background:var(--ed);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:10px 12px;font:12.5px/1.6 var(--mono);tab-size:2;white-space:pre;overflow:auto}
+textarea.code:focus{border-color:var(--accent-line);outline:none}
+.errs{display:flex;flex-direction:column;gap:8px}
+.err-item{border:1px solid rgba(255,107,107,.3);background:var(--err-dim);border-radius:8px;padding:9px 12px;font-size:12.5px;line-height:1.65}
+.err-h{display:flex;gap:8px;align-items:baseline;color:var(--text)}
+.err-h .ln{font:11.5px var(--mono);color:var(--err);white-space:nowrap;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.err-hint{color:var(--text2);margin-top:2px}
+.err-hint code{font-size:.92em;color:var(--text)}
+.err-raw{margin-top:4px;font:11px var(--mono);color:var(--muted);word-break:break-word}
+.note{font-size:12px;color:var(--muted)}
+
+/* ===== Overlays ===== */
+.drop{position:fixed;inset:12px;border:2px dashed var(--accent-line);border-radius:14px;background:rgba(10,11,14,.82);display:grid;place-items:center;color:var(--accent);font-size:15px;z-index:20;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));padding:9px 16px;border:1px solid var(--line2);border-radius:9px;background:var(--panel2);color:var(--text);font-size:13px;z-index:30;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+
+@media (max-width:900px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100vh}
+  .main{grid-template-columns:minmax(0,1fr)}
+  .list-area{border-right:0;border-bottom:1px solid var(--line)}
+  .cues{max-height:50vh}
+  .top{flex-wrap:wrap;height:auto;padding:8px 16px}
+  .keys{display:none}
+}
+
+/* ===== Output window ===== */
+body.output{background:#000}
+body.output.idle{cursor:none}
+#outView{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+.out-wait{position:fixed;inset:0;display:grid;place-items:center;color:var(--muted);font:12px var(--mono);letter-spacing:.06em;pointer-events:none}
+.out-hint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:8px 14px;border-radius:8px;background:rgba(10,11,14,.78);border:1px solid var(--line2);font-size:12px;color:var(--text2);white-space:nowrap;transition:opacity .5s;pointer-events:none}
+body.idle .out-hint{opacity:0}
+</style>
+</head>
+<body>
+
+<div class="app" id="control" hidden>
+  <header class="top">
+    <div class="logo">GLSL <b>CUE</b> LIST</div>
+    <span class="sep"></span>
+    <input id="showName" class="show-name" data-i18n-ph="show.name" spellcheck="false" maxlength="120" autocomplete="off">
+    <span class="grow"></span>
+    <button class="btn ghost" id="bNew" data-i18n="btn.new"></button>
+    <button class="btn" id="bImport" data-i18n="btn.import"></button>
+    <button class="btn" id="bExport" data-i18n="btn.export"></button>
+    <button class="btn on" id="bOutput"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2.5" width="13" height="9" rx="1.5"/><path d="M5.5 14h5M8 11.5V14"/></svg><span data-i18n="btn.output"></span></button>
+    <div class="lang" role="group" aria-label="Language"><button class="lang-btn" data-lang="en">EN</button><button class="lang-btn" data-lang="ja">日本語</button></div>
+  </header>
+
+  <main class="main">
+    <section class="list-area">
+      <div class="transport">
+        <button class="go" id="bGo" data-i18n-title="go.title">GO</button>
+        <button class="stop" id="bStop" data-i18n-title="stop.title">STOP</button>
+        <div class="np">
+          <div class="np-row"><span class="np-k" data-i18n="now"></span><span class="np-v" id="npNow"></span></div>
+          <div class="np-row"><span class="np-k" data-i18n="next"></span><span class="np-v" id="npNext"></span></div>
+          <button class="err-badge" id="errBadge" hidden></button>
+        </div>
+      </div>
+      <div class="cues" id="cues">
+        <div class="cue-head"><span></span><span>#</span><span data-i18n="col.name"></span><span data-i18n="col.trans"></span><span></span></div>
+        <div id="cueRows"></div>
+        <div class="empty" id="empty" hidden data-i18n-html="empty"></div>
+      </div>
+      <div class="list-foot">
+        <button class="btn" id="bAdd">+ <span data-i18n="add.cue"></span></button>
+        <button class="btn" id="bLoad" data-i18n="add.file"></button>
+        <button class="btn ghost" id="bExamples" data-i18n="add.examples"></button>
+        <span class="keys" data-i18n-html="keys"></span>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="pv">
+        <div class="pv-bar">
+          <div class="seg" id="pvTabs"><button data-pv="live" data-i18n="pv.live"></button><button data-pv="cue" data-i18n="pv.cue"></button><button data-pv="off" data-i18n="pv.off"></button></div>
+          <span class="grow"></span>
+          <label class="res"><span data-i18n="res"></span><select class="inp" id="resSel"><option value="1">100%</option><option value="0.75">75%</option><option value="0.5">50%</option></select></label>
+        </div>
+        <div class="pv-box"><canvas id="pv"></canvas><div class="pv-off" id="pvOff" hidden data-i18n="pv.offNote"></div></div>
+        <div class="out-status" id="outStatus"><span class="dot" id="outDot"></span><span id="outText"></span></div>
+      </div>
+
+      <div class="insp">
+        <div class="insp-none" id="inspNone" data-i18n="insp.none"></div>
+        <div class="insp-body" id="inspBody" hidden>
+          <div class="insp-head">
+            <span class="insp-num" id="iNum"></span>
+            <input class="inp" id="iName" spellcheck="false" maxlength="200" autocomplete="off" data-i18n-ph="insp.name">
+            <button class="icbtn" id="iUp" data-i18n-title="btn.up"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 7.5 6 4l3.5 3.5"/></svg></button>
+            <button class="icbtn" id="iDown" data-i18n-title="btn.down"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
+            <button class="icbtn" id="iDup" data-i18n-title="btn.dup"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="4.5" y="4.5" width="8" height="8" rx="1.5"/><path d="M9.5 4.5V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v5A1.5 1.5 0 0 0 3 9.5h1.5"/></svg></button>
+            <button class="icbtn danger" id="iDel" data-i18n-title="btn.del"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 3.5h10M5.5 3.5V2h3v1.5M3.5 3.5l.6 8.5h5.8l.6-8.5"/></svg></button>
+          </div>
+          <div class="insp-row">
+            <span data-i18n="insp.trans"></span>
+            <select class="inp" id="iTrans"><option value="cut" data-i18n="cut"></option><option value="fade" data-i18n="fade"></option></select>
+            <input class="inp" id="iDur" type="number" min="0" max="60" step="0.1">
+            <span data-i18n="insp.sec"></span>
+          </div>
+          <div class="code-h"><span data-i18n="insp.code"></span><span class="grow"></span><span class="cstat" id="iStat"><span class="dot"></span><span id="iStatText"></span></span></div>
+          <div class="note" id="iLastGood" hidden data-i18n="insp.lastGood"></div>
+          <div class="errs" id="iErrs"></div>
+          <textarea id="iCode" class="code" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
+        </div>
+      </div>
+    </aside>
+  </main>
+  <input type="file" id="fileIn" multiple accept=".json,.glsl,.frag,.fs,.txt" hidden>
+  <div class="drop" id="drop" hidden data-i18n="drop"></div>
+  <div class="toast" id="toast" hidden></div>
+</div>
+
+<div id="output" hidden>
+  <canvas id="outView"></canvas>
+  <div class="out-wait" id="outWait" data-i18n="out.waiting"></div>
+  <div class="out-hint" id="outHint" data-i18n="out.hint"></div>
+</div>
+
+<script>
+'use strict';
+/* =========================================================
+   Helpers
+   ========================================================= */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const C = s => s[0].replace(/^\n/, '').replace(/\s+$/, '') + '\n'; // tagged template for code
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+// One clock shared by every window on this computer (performance.now() alone differs per window).
+const now = () => performance.timeOrigin + performance.now();
+const IS_OUTPUT = new URLSearchParams(location.search).has('output');
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+};
+
+/* =========================================================
+   i18n (English is the base language, Japanese is a toggle)
+   ========================================================= */
+const LANGS = ['en', 'ja'];
+const LANG_KEY = 'glsl-cue-list:lang';
+let LANG = (() => {
+  const q = new URLSearchParams(location.search).get('lang');
+  if (LANGS.includes(q)) return q;
+  const s = store.get(LANG_KEY); if (LANGS.includes(s)) return s;
+  return 'en';
+})();
+const UI = {
+  en: {
+    'show.name': 'Show name', untitled: 'Untitled show', 'demo.name': 'Demo show',
+    'btn.new': 'New show', 'btn.import': 'Import…', 'btn.export': 'Export', 'btn.output': 'Output window',
+    'go.title': 'Play the next cue (Space)', 'stop.title': 'Fade to black (Esc). Press twice to cut to black.',
+    now: 'Now', next: 'Next', end: 'End of the list', black: 'Black',
+    'col.name': 'Name', 'col.trans': 'Transition',
+    cut: 'Cut', fade: 'Fade', fadeS: s => `Fade ${s}s`,
+    'add.cue': 'New cue', 'add.file': 'Load shader files…', 'add.examples': 'Add examples',
+    empty: 'No cues yet.<br>Add a <b>New cue</b>, <b>load shader files</b>, or drop <code>.glsl</code> / <code>.frag</code> files here.',
+    keys: '<kbd>Space</kbd> GO · <kbd>Esc</kbd> STOP · <kbd>↑</kbd><kbd>↓</kbd> choose next',
+    errCount: n => n === 1 ? '1 cue has an error' : `${n} cues have errors`,
+    'pv.live': 'Live', 'pv.cue': 'Selected cue', 'pv.off': 'Off',
+    'pv.offNote': 'Preview is off (this saves GPU power for the output).',
+    res: 'Output resolution',
+    'out.none': 'No output window. Open it, drag it to the projector or second screen, then double-click it for fullscreen.',
+    'out.wait': 'Connecting to the output window…',
+    'out.lost': 'The output window is not responding.',
+    'out.hidden': 'The output window is hidden or minimized, so it may stop drawing. Keep it in front.',
+    'out.ok': (fps, w, h, fs) => `Output: ${fps} fps · ${w}×${h}${fs ? ' · fullscreen' : ' · not fullscreen (double-click it)'}`,
+    'insp.none': 'Select a cue to edit it.', 'insp.name': 'Cue name', 'insp.trans': 'Transition', 'insp.sec': 'seconds',
+    'insp.code': 'Shader code (Shadertoy style: mainImage)', 'insp.ok': 'OK', 'insp.err': n => n === 1 ? '1 error' : `${n} errors`,
+    'insp.line': n => `Line ${n}`, 'insp.lastGood': 'The output keeps showing the last version that worked.', 'insp.noGL': 'Not checked (no WebGL2)',
+    'btn.up': 'Move up', 'btn.down': 'Move down', 'btn.dup': 'Duplicate', 'btn.del': 'Delete',
+    'new.name': 'New cue', copy: 'copy',
+    'confirm.del': name => `Delete the cue "${name}"?`,
+    'confirm.new': 'Start a new, empty show?\nThe current show will be replaced. Export it first if you want to keep it.',
+    'confirm.import': 'Replace the current show with the imported one?',
+    drop: 'Drop shader files (.glsl / .frag) or a show file (.json)',
+    'toast.popup': 'The output window was blocked. Allow pop-ups for this page, then try again.',
+    'toast.added': n => n === 1 ? 'Added 1 cue' : `Added ${n} cues`,
+    'toast.imported': n => `Loaded a show with ${n} cues`,
+    'toast.badFile': name => `Could not read "${name}"`,
+    'toast.ctx': 'WebGL was reset by the system. It has been restored.',
+    'toast.noGL': 'WebGL2 is not available in this browser.',
+    'toast.saveFail': 'Could not save in this browser. Use Export to keep your show.',
+    'out.title': 'GLSL Cue List — Output', 'out.waiting': 'Waiting for the cue list…',
+    'out.hint': 'Double-click or press F for fullscreen · Space GO · Esc STOP',
+  },
+  ja: {
+    'show.name': 'ショーの名前', untitled: '名前のないショー', 'demo.name': 'デモ',
+    'btn.new': '新しいショー', 'btn.import': '読み込む…', 'btn.export': '書き出す', 'btn.output': '出力ウィンドウ',
+    'go.title': '次のキューを再生（Space）', 'stop.title': '暗転（Esc）。2回押すとすぐに真っ暗にします。',
+    now: '再生中', next: '次', end: 'リストの最後です', black: '暗転',
+    'col.name': '名前', 'col.trans': '切り替え',
+    cut: 'カット', fade: 'フェード', fadeS: s => `フェード ${s}秒`,
+    'add.cue': '新しいキュー', 'add.file': 'シェーダーを読み込む…', 'add.examples': '作例を追加',
+    empty: 'キューがまだありません。<br><b>新しいキュー</b>を作るか、<b>シェーダーを読み込む</b>か、<code>.glsl</code> / <code>.frag</code> ファイルをここにドロップしてください。',
+    keys: '<kbd>Space</kbd> GO · <kbd>Esc</kbd> STOP · <kbd>↑</kbd><kbd>↓</kbd> 次を選ぶ',
+    errCount: n => `${n}個のキューにエラーがあります`,
+    'pv.live': 'ライブ', 'pv.cue': '選択中のキュー', 'pv.off': 'オフ',
+    'pv.offNote': 'プレビューはオフです（出力のために GPU の力を残します）',
+    res: '出力の解像度',
+    'out.none': '出力ウィンドウがありません。開いたら、プロジェクターや2台目の画面にドラッグして、ダブルクリックで全画面にします。',
+    'out.wait': '出力ウィンドウに接続しています…',
+    'out.lost': '出力ウィンドウから応答がありません。',
+    'out.hidden': '出力ウィンドウが隠れているか最小化されているため、描画が止まるおそれがあります。前面に出しておいてください。',
+    'out.ok': (fps, w, h, fs) => `出力: ${fps} fps · ${w}×${h}${fs ? ' · 全画面' : ' · 全画面ではありません（ダブルクリック）'}`,
+    'insp.none': 'キューを選ぶと、ここで編集できます。', 'insp.name': 'キューの名前', 'insp.trans': '切り替え', 'insp.sec': '秒',
+    'insp.code': 'シェーダーのコード（Shadertoy 形式: mainImage）', 'insp.ok': 'OK', 'insp.err': n => `エラー ${n}件`,
+    'insp.line': n => `${n}行目`, 'insp.lastGood': '出力には、最後に動いたバージョンが映り続けます。', 'insp.noGL': '確認できません（WebGL2 なし）',
+    'btn.up': '上へ', 'btn.down': '下へ', 'btn.dup': '複製', 'btn.del': '削除',
+    'new.name': '新しいキュー', copy: 'コピー',
+    'confirm.del': name => `キュー「${name}」を削除しますか？`,
+    'confirm.new': '新しい空のショーを始めますか？\nいまのショーは置き換わります。残したい場合は、先に「書き出す」で保存してください。',
+    'confirm.import': 'いまのショーを、読み込んだショーで置き換えますか？',
+    drop: 'シェーダー（.glsl / .frag）か、ショーのファイル（.json）をドロップ',
+    'toast.popup': '出力ウィンドウがブロックされました。このページのポップアップを許可して、もう一度押してください。',
+    'toast.added': n => `キューを ${n}個 追加しました`,
+    'toast.imported': n => `${n}個のキューがあるショーを読み込みました`,
+    'toast.badFile': name => `「${name}」を読み込めませんでした`,
+    'toast.ctx': 'WebGL がシステムによってリセットされました。自動で元に戻しました。',
+    'toast.noGL': 'このブラウザでは WebGL2 が使えません。',
+    'toast.saveFail': 'このブラウザに保存できませんでした。「書き出す」でショーを保存してください。',
+    'out.title': 'GLSL Cue List — 出力', 'out.waiting': 'キューリストを待っています…',
+    'out.hint': 'ダブルクリックか F キーで全画面 · Space で GO · Esc で STOP',
+  },
+};
+function T(k, ...a) {
+  const v = UI[LANG][k] !== undefined ? UI[LANG][k] : UI.en[k];
+  if (v === undefined) return k;
+  return typeof v === 'function' ? v(...a) : v;
+}
+function applyStatic() {
+  document.documentElement.lang = LANG;
+  $$('[data-i18n]').forEach(el => { el.textContent = T(el.dataset.i18n); });
+  $$('[data-i18n-html]').forEach(el => { el.innerHTML = T(el.dataset.i18nHtml); });
+  $$('[data-i18n-title]').forEach(el => { el.title = T(el.dataset.i18nTitle); });
+  $$('[data-i18n-ph]').forEach(el => { el.placeholder = T(el.dataset.i18nPh); });
+  $$('.lang-btn').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
+}
+
+/* =========================================================
+   Shader engine (from ZERO to ONE)
+   ========================================================= */
+const VS_SRC = `#version 300 es
+in vec2 aPos;
+void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
+const HEAD = `#version 300 es
+precision highp float;
+precision highp int;
+uniform vec3 iResolution;
+uniform float iTime;
+uniform float iTimeDelta;
+uniform int iFrame;
+uniform vec4 iMouse;
+uniform vec2 zto_Offset;
+out vec4 zto_Out;
+#line 1
+`;
+const FOOT = `
+void main() {
+  vec4 zto_c = vec4(0.0, 0.0, 0.0, 1.0);
+  mainImage(zto_c, gl_FragCoord.xy - zto_Offset);
+  zto_Out = vec4(zto_c.rgb, 1.0);
+}
+`;
+const UNIFORMS = ['iResolution', 'iTime', 'iTimeDelta', 'iFrame', 'iMouse', 'zto_Offset'];
+
+function createEngine(g) {
+  const vs = g.createShader(g.VERTEX_SHADER); g.shaderSource(vs, VS_SRC); g.compileShader(vs);
+  const vao = g.createVertexArray(); g.bindVertexArray(vao);
+  const buf = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf);
+  g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+  g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+
+  function build(fsSrc, names) {
+    if (g.isContextLost()) return { error: 'WebGL context lost' };
+    const fs = g.createShader(g.FRAGMENT_SHADER); g.shaderSource(fs, fsSrc); g.compileShader(fs);
+    if (!g.getShaderParameter(fs, g.COMPILE_STATUS)) {
+      const log = g.getShaderInfoLog(fs) || 'unknown error'; g.deleteShader(fs); return { error: log };
+    }
+    const p = g.createProgram(); g.attachShader(p, vs); g.attachShader(p, fs);
+    g.bindAttribLocation(p, 0, 'aPos'); g.linkProgram(p); g.deleteShader(fs);
+    if (!g.getProgramParameter(p, g.LINK_STATUS)) {
+      const log = g.getProgramInfoLog(p) || 'link error'; g.deleteProgram(p); return { error: log };
+    }
+    const u = {}; for (const n of names) u[n] = g.getUniformLocation(p, n);
+    return { info: { prog: p, u } };
+  }
+  const buildUser = code => build(HEAD + code + FOOT, UNIFORMS);
+  function draw(info, x, y, w, h, t, mouse, frame, dt) {
+    g.useProgram(info.prog); g.bindVertexArray(vao); g.viewport(x, y, w, h);
+    const u = info.u;
+    g.uniform3f(u.iResolution, w, h, 1); g.uniform1f(u.iTime, t); g.uniform1f(u.iTimeDelta, dt || 1 / 60);
+    g.uniform1i(u.iFrame, frame | 0); g.uniform4f(u.iMouse, mouse[0], mouse[1], mouse[2], mouse[3]);
+    g.uniform2f(u.zto_Offset, x, y);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+  }
+  const del = info => { if (info) g.deleteProgram(info.prog); };
+  return { g, build, buildUser, draw, del };
+}
+
+/* =========================================================
+   Error explanation (from ZERO to ONE)
+   ========================================================= */
+const TYPES = new Set('void bool int uint float vec2 vec3 vec4 ivec2 ivec3 ivec4 uvec2 uvec3 uvec4 bvec2 bvec3 bvec4 mat2 mat3 mat4 sampler2D'.split(' '));
+const BFN = new Set('radians degrees sin cos tan asin acos atan sinh cosh tanh pow exp log exp2 log2 sqrt inversesqrt abs sign floor ceil trunc round fract mod min max clamp mix step smoothstep length distance dot cross normalize reflect refract faceforward texture dFdx dFdy fwidth isnan isinf transpose inverse'.split(' '));
+const BVAR = new Set('iTime iResolution iMouse iFrame iTimeDelta fragColor fragCoord gl_FragCoord mainImage'.split(' '));
+const docOf = () => null; // the function reference is not part of this app
+function parseErrors(log, code) {
+  const n = code.split('\n').length; const out = []; const seen = new Set();
+  for (const raw of String(log).split('\n')) {
+    const line = raw.replace(/[\u0000-\u001f]/g, '').trim(); if (!line) continue;
+    if (/compilation errors?/i.test(line)) continue;
+    const m = line.match(/^(ERROR|WARNING):\s*\d+:(\d+):\s*(.*)$/);
+    const e = m ? { type: m[1], line: +m[2], msg: m[3].trim(), raw: line } : { type: 'ERROR', line: 0, msg: line, raw: line };
+    if (e.type === 'WARNING') continue;
+    e.foot = e.line > n;
+    const key = e.line + '|' + e.msg; if (seen.has(key)) continue; seen.add(key);
+    out.push(e);
+  }
+  if (!out.length) out.push({ type: 'ERROR', line: 0, msg: String(log).trim() || '不明なエラー', raw: String(log).trim() });
+  return out;
+}
+const cleanType = s => s.replace(/\b(const|highp|mediump|lowp|in|out|inout|uniform)\b/g, '')
+  .replace(/(\d)-component vector of float/g, 'vec$1').replace(/(\d)-component vector of int/g, 'ivec$1').replace(/(\d)-component vector of bool/g, 'bvec$1')
+  .replace(/(\d)X(\d) matrix of float/g, (m, a, b) => a === b ? 'mat' + a : `mat${a}x${b}`)
+  .replace(/\s+/g, ' ').trim();
+function lev(a, b) {
+  const m = a.length, n = b.length; if (Math.abs(m - n) > 2) return 9;
+  const d = Array.from({ length: m + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[m][n];
+}
+function suggest(name, code) {
+  if (!name) return null;
+  const cands = new Set([...BFN, ...BVAR, ...TYPES, 'uv', 'color', 'col']);
+  (code.match(/[A-Za-z_]\w*/g) || []).forEach(w => cands.add(w));
+  cands.delete(name);
+  let best = null, bd = 9;
+  for (const c of cands) {
+    if (c.toLowerCase() === name.toLowerCase()) return c;
+    const d = lev(name, c);
+    if (d < bd && d <= (name.length > 4 ? 2 : 1)) { bd = d; best = c; }
+  }
+  return best;
+}
+function explainError(e, code) {
+  const ja = LANG === 'ja';
+  const M = (en, j) => ja ? j : en;
+  const m = e.msg;
+  const ident = (m.match(/^'([^']*)'/) || [])[1] || '';
+  const I = esc(ident);
+  if (/\bvoid\s+main\s*\(/.test(code) && /'main'|redefinition|mainImage/.test(m))
+    return { title: M('Write mainImage(), not main()', 'main() ではなく mainImage() を書きます'), hint: M('This app (and Shadertoy) uses the form <code>void mainImage(out vec4 fragColor, in vec2 fragCoord)</code>. For code written as <code>void main()</code> (e.g. from The Book of Shaders), replace <code>gl_FragColor</code> with <code>fragColor</code> and <code>gl_FragCoord.xy</code> with <code>fragCoord</code>.', 'このアプリ（と Shadertoy）では <code>void mainImage(out vec4 fragColor, in vec2 fragCoord)</code> の形で書きます。The Book of Shaders などの <code>void main()</code> 形式のコードは、<code>gl_FragColor</code> を <code>fragColor</code> に、<code>gl_FragCoord.xy</code> を <code>fragCoord</code> に置き換えましょう。') };
+  if (e.foot || /'mainImage'/.test(m))
+    return { title: M("Can't find the mainImage function", 'mainImage 関数が見つかりません'), hint: M('You need a function of the form <code>void mainImage(out vec4 fragColor, in vec2 fragCoord) { … }</code>. Check the spelling of the name and that every <code>{</code> has a matching <code>}</code>.', '<code>void mainImage(out vec4 fragColor, in vec2 fragCoord) { … }</code> という形の関数が必要です。名前のスペルや、カッコ <code>{ }</code> の対応を確認しましょう。') };
+  if (/undeclared identifier/.test(m)) {
+    if (ident === 'gl_FragColor') return { title: M("You can't use gl_FragColor", '「gl_FragColor」は使えません'), hint: M('That is the old way of writing it. In this app, put your color into <code>fragColor</code>.', '古い書き方です。このアプリでは <code>fragColor</code> に色を入れます。') };
+    if (ident === 'texture2D') return { title: M("You can't use texture2D", '「texture2D」は使えません'), hint: M('In GLSL ES 3.00, use <code>texture()</code> instead.', 'GLSL ES 3.00 では <code>texture()</code> を使います。') };
+    if (/^iChannel/.test(ident)) return { title: M(`You can't use ${I}`, `「${I}」は使えません`), hint: M("This app doesn't support image or audio inputs (iChannel).", 'このアプリでは画像や音声の入力（iChannel）には対応していません。') };
+    const sug = suggest(ident, code);
+    return { title: M(`Can't find anything named "${I}"`, `「${I}」という名前が見つかりません`), hint: (sug ? M(`Did you mean <code>${esc(sug)}</code>? `, `もしかして <code>${esc(sug)}</code> ですか？ `) : '') + M(`It may be a typo (upper/lower case matters), or you need to declare it before using it (e.g. <code>float ${I || 'x'} = 0.0;</code>). A variable made inside <code>{ }</code> can't be used outside of them.`, `スペルミス（大文字・小文字も区別されます）か、使う前の宣言（例: <code>float ${I || 'x'} = 0.0;</code>）が必要です。関数の中で作った変数は、その <code>{ }</code> の外では使えません。`) };
+  }
+  if (/syntax error/.test(m)) {
+    if (!ident) return { title: M('Syntax error at the end of the code', 'コードの最後で文法エラー'), hint: M('Check for a missing <code>}</code>. The number of opening and closing braces should be the same.', 'カッコ <code>{ }</code> の閉じ忘れがないか確認しましょう。開いた数と閉じた数が同じになっているはずです。') };
+    return { title: M('Syntax error (something is written wrong)', '文法エラー（書き方のミス）'), hint: M(`Check this line and <b>the line above it</b>. Common causes: a missing <code>;</code> at the end of a line, a missing or extra <code>( )</code> or <code>{ }</code>, or a missing <code>,</code>. (The problem was found just before <code>${I}</code>.)`, `この行か、<b>1つ上の行</b>を確認しましょう。行末の <code>;</code> 忘れ、カッコ <code>( )</code> <code>{ }</code> の閉じ忘れ・多すぎ、<code>,</code> の付け忘れがよくある原因です。（<code>${I}</code> の手前で問題が見つかりました）`) };
+  }
+  let mm;
+  if ((mm = m.match(/left-hand operand of type '([^']+)' and a right operand of type '([^']+)'/))) {
+    const L = esc(cleanType(mm[1])), R = esc(cleanType(mm[2])); const op = esc((m.match(/no operation '([^']+)'/) || [])[1] || ident);
+    if (op === '%') return { title: M("You can't use % for decimal remainders", '小数の余りに % は使えません'), hint: M('For the remainder of a float, use <code>mod(a, b)</code>.', 'float の余りは <code>mod(a, b)</code> を使います。') };
+    if ((/\bint\b/.test(L) && !/\bint\b/.test(R)) || (/\bint\b/.test(R) && !/\bint\b/.test(L)))
+      return { title: M('Mixing whole numbers (int) and decimals (float)', '整数（int）と小数（float）を混ぜて計算しています'), hint: M(`"${L}" and "${R}" can't be calculated together. In GLSL, <code>2</code> and <code>2.0</code> are different. For decimal math, add ".0" like <code>2.0</code>. You can turn an int variable into a decimal with <code>float(i)</code>.`, `「${L}」と「${R}」は計算できません。GLSL では <code>2</code> と <code>2.0</code> は別物です。小数の計算では <code>2.0</code> のように「.0」を付けましょう。int の変数は <code>float(i)</code> で小数に変換できます。`) };
+    return { title: M(`"${L}" and "${R}" can't be combined with ${op}`, `「${L}」と「${R}」は ${op} で計算できません`), hint: M('Vectors with a different number of parts (like vec2 and vec3) can\'t be calculated together. Match the count with <code>.xy</code> or <code>.rgb</code>, or rebuild it with <code>vec3(…)</code>.', '要素の数が違うベクトル同士（vec2 と vec3 など）は計算できません。<code>.xy</code> や <code>.rgb</code> で数をそろえるか、<code>vec3(…)</code> で作り直しましょう。') };
+  }
+  if ((mm = m.match(/cannot convert from '([^']+)' to '([^']+)'/))) {
+    const F = cleanType(mm[1]), To = cleanType(mm[2]);
+    if (/\bint\b/.test(F) && /\bfloat\b/.test(To))
+      return { title: M('Using a whole number (int) where a decimal (float) is needed', '整数（int）を小数（float）として使おうとしています'), hint: M('In GLSL, <code>1</code> and <code>1.0</code> are different. Wherever a decimal is expected, add ".0" like <code>1.0</code>.', 'GLSL では <code>1</code> と <code>1.0</code> は別物です。小数を使う場所では <code>1.0</code> のように「.0」を付けましょう。') };
+    let hint = M('The types (kinds of containers) don\'t match. ', '型（入れものの種類）が合っていません。');
+    if (To === 'vec4' && F === 'vec3') hint += M('Add the opacity at the end to make a vec4, like <code>vec4(color, 1.0)</code>.', '<code>vec4(color, 1.0)</code> のように、最後に不透明度を足して vec4 にしましょう。');
+    else if (To === 'vec3' && F === 'vec4') hint += M('Add <code>.rgb</code> to take a vec3 out of a vec4.', '<code>.rgb</code> を付けると vec4 から vec3 を取り出せます。');
+    else if (/vec/.test(To) && F === 'float') hint += M(`Wrap it like <code>${esc(To)}(x)</code> to make a ${esc(To)} with every part set to the same value.`, `<code>${esc(To)}(x)</code> のように包むと、全要素が同じ値の ${esc(To)} になります。`);
+    else if (To === 'float' && /vec/.test(F)) hint += M('Take out one part with <code>.x</code> etc., or get its length with <code>length()</code>.', '<code>.x</code> などで1つ取り出すか、<code>length()</code> で長さにしましょう。');
+    return { title: M(`Can't put a "${esc(F)}" into a "${esc(To)}"`, `「${esc(F)}」を「${esc(To)}」に入れることはできません`), hint };
+  }
+  if (/dimension mismatch/.test(m)) return { title: M("The number of parts in the vectors doesn't match", 'ベクトルの要素数が合っていません'), hint: M('You are combining things with a different number of parts, like putting a vec3 into a vec2. Match them with <code>.xy</code> or <code>.rgb</code>.', 'vec2 に vec3 を入れるなど、要素数の違うものを組み合わせています。<code>.xy</code> や <code>.rgb</code> で数をそろえましょう。') };
+  if (/no matching overloaded function found/.test(m)) {
+    const doc = docOf(ident);
+    return { title: M(`The arguments of "${I}" (what's inside the parentheses) don't fit`, `「${I}」の引数（カッコの中身）が合いません`), hint: (doc ? M(`The correct form is <code>${esc(doc.sig)}</code>. `, `正しい形は <code>${esc(doc.sig)}</code> です。`) : '') + M('Check the number and types of the arguments. Also make sure you aren\'t passing a whole number like <code>1</code> (write <code>1.0</code>).', '引数の数や型を確認しましょう。整数（<code>1</code>）を渡していないかもチェック（<code>1.0</code> と書く）。') };
+  }
+  if (/not enough data provided for construction/.test(m)) return { title: M('Not enough values', '値の数が足りません'), hint: M('<code>vec3(…)</code> needs 3 values in total and <code>vec4(…)</code> needs 4 (a vec3 plus one number also makes a vec4).', '<code>vec3(…)</code> には合計 3つ、<code>vec4(…)</code> には合計 4つの値が必要です（vec3 + 1つで vec4 も OK）。') };
+  if (/too many arguments/.test(m)) return { title: M('Too many values', '値の数が多すぎます'), hint: M('<code>vec2</code> takes 2, <code>vec3</code> takes 3 and <code>vec4</code> takes 4.', '<code>vec2</code> は 2つ、<code>vec3</code> は 3つ、<code>vec4</code> は 4つまでです。') };
+  if (/l-value required/.test(m)) return { title: M("You can't assign to this", 'ここには代入できません'), hint: M("Uniforms like <code>iTime</code>, <code>const</code> values and a function's in arguments can't be changed. Copy it into a new variable first, then change that (e.g. <code>float t = iTime;</code>).", '<code>iTime</code> などの uniform、<code>const</code> の値、関数の in 引数は書き換えられません。新しい変数にコピーしてから変更しましょう（例: <code>float t = iTime;</code>）。') };
+  if (/redefinition/.test(m)) return { title: M(`"${I}" is declared a second time`, `「${I}」がもう一度宣言されています`), hint: M("You made a variable or function with the same name twice. Either drop the type (like float) the second time and just assign, or use a different name. Things like <code>iTime</code> are already provided, so you don't need to declare them as uniforms yourself.", '同じ名前の変数・関数を 2回作っています。2回目は型（float など）を外して代入だけにするか、別の名前にしましょう。<code>iTime</code> などは最初から用意されているので、自分で uniform 宣言する必要はありません。') };
+  if (/field selection|vector field|illegal vector field/.test(m)) return { title: M("Using a part the vector doesn't have", 'ベクトルにない要素を使っています'), hint: M('A vec2 only has <code>.x .y</code> (no <code>.z</code>). vec3 goes up to <code>.xyz</code> and vec4 up to <code>.xyzw</code>. You also can\'t mix color letters (<code>.rgb</code>) with position letters (<code>.xyz</code>), like <code>.xg</code>.', 'vec2 には <code>.x .y</code> しかありません（<code>.z</code> はない）。vec3 は <code>.xyz</code>、vec4 は <code>.xyzw</code> まで。色の書き方 <code>.rgb</code> と座標の書き方 <code>.xyz</code> を混ぜる（<code>.xg</code> など）こともできません。') };
+  if (/function does not return a value|must return a value/.test(m)) return { title: M('Missing return', 'return がありません'), hint: M('Any function that isn\'t void must hand back its result with <code>return value;</code> at the end.', 'void 以外の関数は、最後に <code>return 値;</code> で結果を返す必要があります。') };
+  if (/return/.test(m) && /type|match/.test(m)) return { title: M("The type of the return value doesn't match", 'return の値の型が合っていません'), hint: M("Make the function's type (<code>float</code>, <code>vec3</code>…) match the type of the value you return.", '関数の型（<code>float</code> や <code>vec3</code>）と、return する値の型をそろえましょう。') };
+  if (/global variable initializers must be constant/.test(m)) return { title: M("You can't use iTime and friends outside a function", '関数の外では iTime などは使えません'), hint: M("You can't write <code>float t = iTime;</code> outside a function. Move it inside <code>mainImage</code>.", '関数の外で <code>float t = iTime;</code> のようには書けません。<code>mainImage</code> の中に移しましょう。') };
+  if (/constant expression required|must be initialized/.test(m)) return { title: M('A const needs a fixed value', 'const には固定の値が必要です'), hint: M('Give a <code>const</code> a value that is known without calculating anything, like <code>3.14</code>.', '<code>const</code> の変数には、<code>3.14</code> のような計算せずに決まる値を入れます。') };
+  if (/[Dd]ivide by zero/.test(m)) return { title: M('Dividing by 0', '0 で割っています'), hint: M("You can't divide by 0. Check the number you are dividing by.", '0 で割ることはできません。割る数を確認しましょう。') };
+  if (/'(\w+)'\s*:\s*.*reserved/.test(m)) return { title: M(`"${I}" is a reserved word and can't be used`, `「${I}」は予約語なので使えません`), hint: M('Pick a different name (e.g. <code>input</code> → <code>inp</code>).', '別の名前に変えましょう（例: <code>input</code> → <code>inp</code>）。') };
+  return { title: M('Error', 'エラー'), hint: M('Use the message below and the line number as clues, and look over this line and the ones around it. The part you changed most recently is usually the suspect.', '下の英語メッセージと行番号を手がかりに、この行とその周辺を見直してみましょう。直前に変更した部分が怪しいことが多いです。') };
+}
+
+/* =========================================================
+   Layers: what is on screen at a given moment
+   A layer = one cue (or black, id: null) that fades in over the layers below it.
+   { key, id, start, fadeDur }  start = when GO was pressed (ms, shared clock)
+   ========================================================= */
+const STOP_FADE_MS = 1000;
+const alphaOf = (L, t) => L.fadeDur > 0 ? Math.min(1, Math.max(0, (t - L.start) / L.fadeDur)) : 1;
+// Drop the layers that are fully covered by an opaque layer above them.
+function visibleLayers(layers, t) {
+  let i = layers.length - 1;
+  while (i > 0 && alphaOf(layers[i], t) < 1) i--;
+  return layers.slice(Math.max(0, i));
+}
+
+/* =========================================================
+   Renderer: compiles every cue up front and draws a list of layers.
+   Used by both the control window (preview) and the output window.
+   ========================================================= */
+const BLACK_SRC = 'void mainImage(out vec4 c, in vec2 p) { c = vec4(0.0, 0.0, 0.0, 1.0); }\n';
+function createRenderer(canvas, hooks = {}) {
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+  if (!gl) return null;
+  let E = null, black = null, lost = false, lastT = 0;
+  const progs = new Map();  // cue id -> { code, info, error }
+  const want = new Map();   // cue id -> code (to rebuild after a context loss)
+  const frames = new Map(); // layer key -> frame count
+  function setup() { E = createEngine(gl); black = E.buildUser(BLACK_SRC).info; }
+  setup();
+
+  function compile(id, code) {
+    const old = progs.get(id);
+    if (old && old.code === code) return;
+    const r = E.buildUser(code);
+    if (r.error) {
+      // Keep the last version that worked, so a typo never turns the output black.
+      progs.set(id, { code, info: old ? old.info : null, error: r.error });
+    } else {
+      if (old && old.info) E.del(old.info);
+      progs.set(id, { code, info: r.info, error: null });
+      // Draw once into a single pixel, so the GPU driver finishes its setup now and not at GO.
+      E.draw(r.info, 0, 0, 1, 1, 0, [0, 0, 0, 0], 0, 1 / 60);
+    }
+  }
+  // cues: [{ id, code }]. keepIds: cues that must stay ready even if removed (they are on screen).
+  function sync(cues, keepIds = []) {
+    want.clear(); for (const c of cues) want.set(c.id, c.code);
+    if (lost) return;
+    for (const c of cues) compile(c.id, c.code);
+    const keep = new Set(cues.map(c => c.id)); keepIds.forEach(k => k && keep.add(k));
+    for (const [id, ent] of progs) if (!keep.has(id)) { E.del(ent.info); progs.delete(id); }
+  }
+  function render(layers, t, scale = 1, maxW = 0) {
+    if (lost) return;
+    const dpr = window.devicePixelRatio || 1;
+    let w = Math.max(1, Math.round(canvas.clientWidth * dpr * scale)), h = Math.max(1, Math.round(canvas.clientHeight * dpr * scale));
+    if (maxW && w > maxW) { h = Math.max(1, Math.round(h * maxW / w)); w = maxW; }
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    const dt = lastT ? Math.min(0.1, Math.max(0, (t - lastT) / 1000)) : 1 / 60; lastT = t;
+    gl.disable(gl.BLEND); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    const seen = new Set();
+    for (const L of visibleLayers(layers, t)) {
+      const a = alphaOf(L, t);
+      if (a <= 0) continue;
+      const ent = L.id == null ? null : progs.get(L.id);
+      const info = (ent && ent.info) || black;
+      if (a >= 1) gl.disable(gl.BLEND);
+      else { gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, a); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); }
+      const f = frames.get(L.key) || 0; frames.set(L.key, f + 1); seen.add(L.key);
+      E.draw(info, 0, 0, w, h, Math.max(0, (t - L.start) / 1000), [0, 0, 0, 0], f, dt);
+    }
+    gl.disable(gl.BLEND);
+    for (const k of frames.keys()) if (!seen.has(k)) frames.delete(k);
+  }
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; if (hooks.lost) hooks.lost(); });
+  canvas.addEventListener('webglcontextrestored', () => {
+    lost = false; progs.clear(); frames.clear(); setup();
+    for (const [id, code] of want) compile(id, code);
+    if (hooks.restored) hooks.restored();
+  });
+  return {
+    sync, render,
+    errorOf: id => { const e = progs.get(id); return e ? e.error : null; },
+    hasProgram: id => { const e = progs.get(id); return !!(e && e.info); },
+  };
+}
+
+/* =========================================================
+   Messages between the control window and the output window.
+   Sent two ways (postMessage to the other window + BroadcastChannel), so it also works
+   when the page is opened as a local file. Each message has an id, so doubles are ignored.
+   ========================================================= */
+let bc = null; try { bc = new BroadcastChannel('glsl-cue-list'); } catch (e) {}
+const seenMids = [];
+function post(win, msg) {
+  msg.app = 'gcl'; msg.mid = uid();
+  if (win) try { if (!win.closed) win.postMessage(msg, '*'); } catch (e) {}
+  if (bc) try { bc.postMessage(msg); } catch (e) {}
+}
+function listen(fn) {
+  const h = (m, source) => {
+    if (!m || typeof m !== 'object' || m.app !== 'gcl' || typeof m.mid !== 'string') return;
+    if (seenMids.includes(m.mid)) return;
+    seenMids.push(m.mid); if (seenMids.length > 200) seenMids.shift();
+    fn(m, source);
+  };
+  window.addEventListener('message', e => h(e.data, e.source));
+  if (bc) bc.onmessage = e => h(e.data, null);
+}
+
+/* =========================================================
+   Example cues (from the ZERO to ONE gallery)
+   ========================================================= */
+const NOISE_FN = `float random(vec2 p) {
+  return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float a = random(i);
+  float b = random(i + vec2(1.0, 0.0));
+  float c = random(i + vec2(0.0, 1.0));
+  float d = random(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+`;
+const EXAMPLES = [
+{ name: 'Plasma', trans: 'cut', dur: 2,
+  tr: [['// Plasma: add several sin waves together', '// プラズマ：いくつもの sin を足し合わせる']],
+  code: C`
+// Plasma: add several sin waves together
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
+  float t = iTime * 0.6;
+
+  float v = 0.0;
+  v += sin(uv.x * 6.0 + t);
+  v += sin(uv.y * 6.0 + t * 1.3);
+  v += sin((uv.x + uv.y) * 5.0 + t * 0.7);
+  v += sin(length(uv) * 10.0 - t * 2.0);
+  v *= 0.25;
+
+  vec3 color = 0.5 + 0.5 * cos(6.28318 * (v + vec3(0.0, 0.33, 0.67)));
+  fragColor = vec4(color, 1.0);
+}` },
+{ name: 'Kaleidoscope', trans: 'fade', dur: 2,
+  tr: [['// Kaleidoscope: fold the angle, then repeat', '// 万華鏡：角度を折りたたんで、繰り返す'], ['// Split the angle into 6 slices and fold them', '// 角度を 6 等分して折りたたむ']],
+  code: C`
+// Kaleidoscope: fold the angle, then repeat
+mat2 rot(float a) {
+  float c = cos(a), s = sin(a);
+  return mat2(c, -s, s, c);
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
+
+  // Split the angle into 6 slices and fold them
+  float a = atan(uv.y, uv.x);
+  float r = length(uv);
+  float seg = 6.28318 / 6.0;
+  a = mod(a, seg);
+  a = abs(a - seg * 0.5);
+  vec2 p = vec2(cos(a), sin(a)) * r;
+
+  p = rot(iTime * 0.2) * p;
+  p = fract(p * 3.0) - 0.5;
+
+  float d = abs(length(p) - 0.25);
+  float glow = 0.01 / d;
+
+  vec3 color = 0.5 + 0.5 * cos(6.28318 * (r - iTime * 0.1 + vec3(0.0, 0.33, 0.67)));
+  fragColor = vec4(color * glow, 1.0);
+}` },
+{ name: 'Tunnel', trans: 'fade', dur: 3,
+  tr: [['// Tunnel: a checkerboard made of angle and "depth"', '// トンネル：角度と「奥行き」でチェッカー模様'], ['// angle → -0.5 to 0.5', '// 角度 → -0.5〜0.5'], ['// the center is the farthest away', '// 中心ほど遠い'], ['// darker in the distance', '// 遠くは暗く']],
+  code: C`
+// Tunnel: a checkerboard made of angle and "depth"
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
+
+  float a = atan(uv.y, uv.x) / 6.28318;  // angle → -0.5 to 0.5
+  float r = length(uv);
+  float z = 0.3 / r + iTime;             // the center is the farthest away
+
+  float checker = mod(floor(a * 16.0) + floor(z * 4.0), 2.0);
+
+  vec3 color = mix(vec3(0.1, 0.05, 0.2), vec3(0.3, 0.9, 1.0), checker);
+  color *= smoothstep(0.0, 0.4, r);      // darker in the distance
+
+  fragColor = vec4(color, 1.0);
+}` },
+{ name: 'Aurora', trans: 'fade', dur: 5,
+  tr: [['// Aurora: a curtain of light swaying with fBm', '// オーロラ：fBm でゆらぐ光のカーテン'], ['// stars', '// 星']],
+  code: `// Aurora: a curtain of light swaying with fBm
+` + NOISE_FN + C`
+
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 5; i++) {
+    v += a * noise(p);
+    p *= 2.0;
+    a *= 0.5;
+  }
+  return v;
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  float x = uv.x * 3.0;
+
+  float n = fbm(vec2(x + iTime * 0.1, iTime * 0.05));
+  float band = exp(-pow((uv.y - 0.55 - n * 0.3) * 8.0, 2.0));
+  float rays = fbm(vec2(x * 4.0 + n * 3.0, 0.0));
+
+  vec3 sky = mix(vec3(0.01, 0.02, 0.06), vec3(0.02, 0.05, 0.12), uv.y);
+  vec3 aurora = mix(vec3(0.1, 1.0, 0.6), vec3(0.6, 0.3, 1.0), uv.y) * band * (0.5 + rays);
+
+  // stars
+  float star = step(0.997, random(floor(fragCoord / 3.0))) * uv.y;
+
+  fragColor = vec4(sky + aurora + star, 1.0);
+}` },
+];
+const NEW_CUE_CODE = C`
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  vec3 color = 0.5 + 0.5 * cos(iTime + uv.xyx + vec3(0.0, 2.0, 4.0));
+  fragColor = vec4(color, 1.0);
+}`;
+const trCode = (code, pairs) => pairs.reduce((s, [en, ja]) => s.split(en).join(ja), code);
+const exampleCues = () => EXAMPLES.map(x => ({ id: uid(), name: x.name, trans: x.trans, dur: x.dur, code: LANG === 'ja' ? trCode(x.code, x.tr) : x.code }));
+
+/* =========================================================
+   Show data
+   ========================================================= */
+const SCALES = [1, 0.75, 0.5];
+function clampDur(v) { const n = parseFloat(v); return Number.isFinite(n) ? Math.round(Math.min(60, Math.max(0, n)) * 10) / 10 : 2; }
+const fmtSec = n => String(Math.round(n * 10) / 10);
+function normShow(o) {
+  if (!o || typeof o !== 'object' || !Array.isArray(o.cues)) return null;
+  const ids = new Set();
+  const cues = o.cues.filter(c => c && typeof c.code === 'string').map(c => {
+    let id = typeof c.id === 'string' && /^[a-z0-9]{1,40}$/.test(c.id) ? c.id : uid();
+    if (ids.has(id)) id = uid(); ids.add(id);
+    return { id, name: String(c.name ?? '').slice(0, 200), trans: c.trans === 'fade' ? 'fade' : 'cut', dur: clampDur(c.dur ?? 2), code: c.code };
+  });
+  const sc = +(o.settings && o.settings.scale);
+  return { name: String(o.name ?? '').slice(0, 120), scale: SCALES.includes(sc) ? sc : 1, cues };
+}
+const exportShow = s => ({ app: 'glsl-cue-list', version: 1, name: s.name, settings: { scale: s.scale }, cues: s.cues.map(c => ({ id: c.id, name: c.name, trans: c.trans, dur: c.dur, code: c.code })) });
+
+/* =========================================================
+   Control window
+   ========================================================= */
+function startControl() {
+  $('#control').hidden = false;
+  const SHOW_KEY = 'glsl-cue-list:show', PV_KEY = 'glsl-cue-list:preview', PB_KEY = 'glsl-cue-list:playback';
+  let show = (() => { try { return normShow(JSON.parse(store.get(SHOW_KEY))); } catch (e) { return null; } })()
+    || { name: T('demo.name'), scale: 1, cues: exampleCues() };
+  let selId = show.cues.length ? show.cues[0].id : null;
+  let layers = [], liveId = null, lastGo = 0;
+  // Survive an accidental reload in the middle of a show: the output keeps what it was showing.
+  try {
+    const pb = JSON.parse(sessionStorage.getItem(PB_KEY));
+    if (pb && Array.isArray(pb.layers)) { layers = pb.layers; liveId = pb.liveId ?? null; if (pb.selId !== undefined) selId = pb.selId; }
+  } catch (e) {}
+  let outWin = null, outBeat = null;
+  let pvMode = ['live', 'cue', 'off'].includes(store.get(PV_KEY)) ? store.get(PV_KEY) : 'live', pvStart = now();
+
+  const R = createRenderer($('#pv'), {
+    lost: () => {},
+    restored: () => { toast(T('toast.ctx')); renderList(); renderErrors(); },
+  });
+  const cueIds = () => show.cues.map(c => ({ id: c.id, code: c.code }));
+  const compileAll = () => { if (R) R.sync(cueIds(), layers.map(l => l.id)); };
+  const errOf = id => R ? R.errorOf(id) : null;
+  const selIndex = () => show.cues.findIndex(c => c.id === selId);
+  const cueById = id => show.cues.find(c => c.id === id);
+
+  /* ----- saving & syncing ----- */
+  let saveTimer = 0, saveWarned = false;
+  function saveNow() {
+    clearTimeout(saveTimer);
+    if (!store.set(SHOW_KEY, JSON.stringify(exportShow(show))) && !saveWarned) { saveWarned = true; toast(T('toast.saveFail')); }
+  }
+  const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 300); };
+  function savePlayback() { try { sessionStorage.setItem(PB_KEY, JSON.stringify({ layers, liveId, selId })); } catch (e) {} }
+  function sendSync() {
+    post(outWin, { role: 'control', t: 'sync', cues: cueIds(), layers, scale: show.scale, lang: LANG });
+  }
+  let syncTimer = 0;
+  const syncSoon = () => { clearTimeout(syncTimer); syncTimer = setTimeout(sendSync, 150); };
+  setInterval(sendSync, 2000); // heals any lost message
+  window.addEventListener('beforeunload', () => { saveNow(); savePlayback(); });
+
+  /* ----- toast ----- */
+  let toastTimer = 0;
+  function toast(msg) { const el = $('#toast'); el.textContent = msg; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 3600); }
+
+  /* ----- GO / STOP ----- */
+  function go() {
+    const t = now(), i = selIndex(), cue = show.cues[i];
+    if (!cue || t - lastGo < 200) return; // ignore an accidental double press
+    lastGo = t;
+    layers = visibleLayers(layers, t);
+    layers.push({ key: uid(), id: cue.id, start: t, fadeDur: cue.trans === 'fade' ? cue.dur * 1000 : 0 });
+    liveId = cue.id;
+    selId = show.cues[i + 1] ? show.cues[i + 1].id : null;
+    pvStart = t;
+    sendSync(); savePlayback();
+    const b = $('#bGo'); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
+    renderList(); renderTransport(); renderInspector(); scrollToSel();
+  }
+  function stop() {
+    const t = now();
+    layers = visibleLayers(layers, t);
+    const top = layers[layers.length - 1];
+    if (!top) return;
+    const blackTop = top.id == null;
+    if (blackTop && alphaOf(top, t) >= 1) return;
+    // First press: fade to black. Pressed again during that fade: cut to black.
+    layers.push({ key: uid(), id: null, start: t, fadeDur: blackTop ? 0 : STOP_FADE_MS });
+    liveId = null;
+    sendSync(); savePlayback();
+    renderList(); renderTransport();
+  }
+
+  /* ----- selection ----- */
+  function select(id, opts = {}) {
+    if (selId === id && !opts.force) return;
+    selId = id; pvStart = now(); savePlayback();
+    renderList(); renderTransport(); renderInspector();
+    if (opts.scroll) scrollToSel();
+  }
+  function scrollToSel() { const el = $(`.cue[data-id="${selId}"]`); if (el) el.scrollIntoView({ block: 'nearest' }); }
+
+  /* ----- rendering the page ----- */
+  const cueLabel = (c, i) => `<span class="n">${i + 1}</span>${esc(c.name || T('untitled'))}`;
+  function renderList() {
+    $('#cueRows').innerHTML = show.cues.map((c, i) => {
+      const err = errOf(c.id), live = c.id === liveId, sel = c.id === selId;
+      const cls = ['cue', sel && 'sel', live && 'live'].filter(Boolean).join(' ');
+      const state = live ? '▶' : sel ? `<span class="nx">${esc(T('next').toUpperCase())}</span>` : '';
+      return `<div class="${cls}" data-id="${c.id}" draggable="true"><span class="c-state">${state}</span><span class="c-num">${i + 1}</span><span class="c-name">${esc(c.name) || `<span style="color:var(--faint)">${esc(T('untitled'))}</span>`}</span><span class="c-trans">${c.trans === 'fade' ? esc(T('fadeS', fmtSec(c.dur))) : esc(T('cut'))}</span><span>${err ? '<span class="dot err"></span>' : ''}</span></div>`;
+    }).join('');
+    $('#empty').hidden = show.cues.length > 0;
+  }
+  function renderTransport() {
+    const li = show.cues.findIndex(c => c.id === liveId), si = selIndex();
+    const nowEl = $('#npNow'), nextEl = $('#npNext');
+    nowEl.innerHTML = li >= 0 ? cueLabel(show.cues[li], li) : (layers.length ? esc(T('black')) : '—');
+    nowEl.classList.toggle('live', li >= 0);
+    nextEl.innerHTML = si >= 0 ? cueLabel(show.cues[si], si) : (show.cues.length ? esc(T('end')) : '—');
+    $('#bGo').disabled = si < 0;
+    const bad = show.cues.filter(c => errOf(c.id));
+    const badge = $('#errBadge');
+    badge.hidden = !bad.length;
+    if (bad.length) { badge.innerHTML = `<span class="dot err"></span>${esc(T('errCount', bad.length))}`; badge.dataset.id = bad[0].id; }
+  }
+  let inspId = null;
+  function renderInspector() {
+    const i = selIndex(), c = show.cues[i];
+    $('#inspNone').hidden = !!c; $('#inspBody').hidden = !c;
+    if (!c) { inspId = null; return; }
+    $('#iNum').textContent = i + 1;
+    if (document.activeElement !== $('#iName')) $('#iName').value = c.name;
+    $('#iTrans').value = c.trans;
+    $('#iDur').value = fmtSec(c.dur); $('#iDur').disabled = c.trans !== 'fade';
+    const code = $('#iCode');
+    if (code.value !== c.code) code.value = c.code;
+    if (inspId !== c.id) { code.scrollTop = 0; code.scrollLeft = 0; }
+    inspId = c.id;
+    $('#iUp').disabled = i === 0; $('#iDown').disabled = i === show.cues.length - 1;
+    renderErrors();
+  }
+  function renderErrors() {
+    const c = cueById(selId), stat = $('#iStat'), box = $('#iErrs');
+    if (!c) return;
+    if (!R) { stat.className = 'cstat'; $('#iStatText').textContent = T('insp.noGL'); box.innerHTML = ''; $('#iLastGood').hidden = true; return; }
+    const err = R.errorOf(c.id);
+    if (!err) {
+      stat.className = 'cstat ok'; stat.firstElementChild.className = 'dot ok'; $('#iStatText').textContent = T('insp.ok');
+      box.innerHTML = ''; $('#iLastGood').hidden = true; return;
+    }
+    const list = parseErrors(err, c.code);
+    stat.className = 'cstat err'; stat.firstElementChild.className = 'dot err'; $('#iStatText').textContent = T('insp.err', list.length);
+    $('#iLastGood').hidden = !R.hasProgram(c.id);
+    box.innerHTML = list.map(e => {
+      const x = explainError(e, c.code);
+      const ln = e.line && !e.foot ? `<span class="ln" data-line="${e.line}">${esc(T('insp.line', e.line))}</span>` : '';
+      return `<div class="err-item"><div class="err-h">${ln}<b>${x.title}</b></div><div class="err-hint">${x.hint}</div><div class="err-raw">${esc(e.raw)}</div></div>`;
+    }).join('');
+  }
+  function renderAll() { applyStatic(); $('#showName').value = show.name; $('#resSel').value = String(show.scale); renderPvTabs(); renderList(); renderTransport(); renderInspector(); }
+
+  /* ----- editing ----- */
+  function changed(opts = {}) {
+    save();
+    if (opts.code) { compileAll(); syncSoon(); }
+    renderList(); renderTransport();
+    if (opts.insp) renderInspector(); else if (opts.code) renderErrors();
+  }
+  function addCues(cues, after = selIndex()) {
+    if (!cues.length) return;
+    const at = after >= 0 ? after + 1 : show.cues.length;
+    show.cues.splice(at, 0, ...cues);
+    selId = cues[0].id; pvStart = now();
+    changed({ code: true, insp: true }); scrollToSel();
+  }
+  function moveCue(id, to) {
+    const from = show.cues.findIndex(c => c.id === id);
+    if (from < 0) return;
+    const [c] = show.cues.splice(from, 1);
+    show.cues.splice(Math.max(0, Math.min(show.cues.length, to > from ? to - 1 : to)), 0, c);
+    changed({ insp: true });
+  }
+  function deleteCue(id) {
+    const i = show.cues.findIndex(c => c.id === id); if (i < 0) return;
+    if (!confirm(T('confirm.del', show.cues[i].name || T('untitled')))) return;
+    show.cues.splice(i, 1);
+    if (selId === id) selId = (show.cues[i] || show.cues[i - 1] || {}).id ?? null;
+    changed({ code: true, insp: true });
+  }
+
+  $('#showName').addEventListener('input', e => { show.name = e.target.value; save(); });
+  $('#showName').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+  $('#iName').addEventListener('input', e => { const c = cueById(inspId); if (c) { c.name = e.target.value; changed(); } });
+  $('#iName').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+  $('#iTrans').addEventListener('change', e => { const c = cueById(inspId); if (c) { c.trans = e.target.value; e.target.blur(); changed({ insp: true }); } });
+  $('#iDur').addEventListener('change', e => { const c = cueById(inspId); if (c) { c.dur = clampDur(e.target.value); changed({ insp: true }); } });
+  $('#iDur').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+  let codeTimer = 0;
+  $('#iCode').addEventListener('input', e => {
+    const c = cueById(inspId); if (!c) return;
+    c.code = e.target.value; save();
+    clearTimeout(codeTimer); codeTimer = setTimeout(() => changed({ code: true }), 350);
+  });
+  $('#iCode').addEventListener('keydown', e => {
+    if (e.key === 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      const ta = e.target, s = ta.selectionStart, en = ta.selectionEnd;
+      if (!e.shiftKey && s === en) ta.setRangeText('  ', s, en, 'end');
+      else {
+        const ls = ta.value.lastIndexOf('\n', s - 1) + 1, block = ta.value.slice(ls, en);
+        const out = e.shiftKey ? block.replace(/^ {1,2}/gm, '') : block.replace(/^/gm, '  ');
+        ta.setRangeText(out, ls, en, 'select');
+      }
+      ta.dispatchEvent(new Event('input'));
+    }
+  });
+  $('#iErrs').addEventListener('click', e => {
+    const ln = e.target.closest('[data-line]'); if (!ln) return;
+    const ta = $('#iCode'), lines = ta.value.split('\n'), n = Math.min(+ln.dataset.line, lines.length);
+    let pos = 0; for (let k = 0; k < n - 1; k++) pos += lines[k].length + 1;
+    ta.focus(); ta.setSelectionRange(pos, pos + lines[n - 1].length);
+    ta.scrollTop = Math.max(0, (n - 4) * parseFloat(getComputedStyle(ta).lineHeight));
+  });
+  $('#iUp').addEventListener('click', () => { const i = selIndex(); if (i > 0) moveCue(selId, i - 1); });
+  $('#iDown').addEventListener('click', () => { const i = selIndex(); if (i >= 0 && i < show.cues.length - 1) moveCue(selId, i + 2); });
+  $('#iDup').addEventListener('click', () => { const c = cueById(selId); if (c) addCues([{ ...c, id: uid(), name: `${c.name} ${T('copy')}` }]); });
+  $('#iDel').addEventListener('click', () => deleteCue(selId));
+  $('#bAdd').addEventListener('click', () => { addCues([{ id: uid(), name: T('new.name'), trans: 'cut', dur: 2, code: NEW_CUE_CODE }]); $('#iName').select(); });
+  $('#bExamples').addEventListener('click', () => { const cs = exampleCues(); addCues(cs, show.cues.length - 1); toast(T('toast.added', cs.length)); });
+  $('#errBadge').addEventListener('click', e => select(e.currentTarget.dataset.id, { scroll: true }));
+
+  /* ----- cue list: click, drag to reorder ----- */
+  const rows = $('#cueRows');
+  let dragId = null;
+  rows.addEventListener('click', e => { const r = e.target.closest('.cue'); if (r) select(r.dataset.id); });
+  rows.addEventListener('dblclick', e => { const r = e.target.closest('.cue'); if (r) { select(r.dataset.id); $('#iName').focus(); $('#iName').select(); } });
+  rows.addEventListener('dragstart', e => {
+    const r = e.target.closest('.cue'); if (!r) return;
+    dragId = r.dataset.id; r.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/x-gcl-cue', dragId);
+  });
+  const clearDrop = () => $$('.cue.drop-before,.cue.drop-after').forEach(r => r.classList.remove('drop-before', 'drop-after'));
+  rows.addEventListener('dragover', e => {
+    if (!dragId) return;
+    const r = e.target.closest('.cue'); if (!r) return;
+    e.preventDefault(); clearDrop();
+    const b = r.getBoundingClientRect();
+    r.classList.add(e.clientY < b.top + b.height / 2 ? 'drop-before' : 'drop-after');
+  });
+  rows.addEventListener('drop', e => {
+    if (!dragId) return;
+    const r = e.target.closest('.cue'); e.preventDefault();
+    if (r) {
+      const to = show.cues.findIndex(c => c.id === r.dataset.id) + (r.classList.contains('drop-after') ? 1 : 0);
+      moveCue(dragId, to);
+    }
+    clearDrop(); dragId = null;
+  });
+  rows.addEventListener('dragend', () => { clearDrop(); dragId = null; $$('.cue.dragging').forEach(r => r.classList.remove('dragging')); });
+
+  /* ----- files: import / export / load shaders / drop ----- */
+  function importShow(o, fileName) {
+    const s = normShow(o);
+    if (!s) { toast(T('toast.badFile', fileName)); return; }
+    if (show.cues.length && !confirm(T('confirm.import'))) return;
+    show = s; selId = show.cues.length ? show.cues[0].id : null; pvStart = now();
+    saveNow(); compileAll(); sendSync(); renderAll();
+    toast(T('toast.imported', show.cues.length));
+  }
+  async function handleFiles(files) {
+    const added = [];
+    for (const f of files) {
+      let text;
+      try { text = await f.text(); } catch (e) { toast(T('toast.badFile', f.name)); continue; }
+      if (/\.json$/i.test(f.name)) {
+        let o = null; try { o = JSON.parse(text); } catch (e) {}
+        importShow(o, f.name); continue;
+      }
+      added.push({ id: uid(), name: f.name.replace(/\.[^.]+$/, '').slice(0, 200), trans: 'cut', dur: 2, code: text });
+    }
+    if (added.length) { addCues(added); toast(T('toast.added', added.length)); }
+  }
+  $('#bImport').addEventListener('click', () => $('#fileIn').click());
+  $('#bLoad').addEventListener('click', () => $('#fileIn').click());
+  $('#fileIn').addEventListener('change', e => { handleFiles([...e.target.files]); e.target.value = ''; });
+  $('#bExport').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(exportShow(show), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = ((show.name || '').trim().replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '-') || 'show') + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $('#bNew').addEventListener('click', () => {
+    if (show.cues.length && !confirm(T('confirm.new'))) return;
+    show = { name: '', scale: 1, cues: [] }; selId = null;
+    saveNow(); compileAll(); sendSync(); renderAll();
+  });
+  let dragDepth = 0;
+  const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  window.addEventListener('dragenter', e => { if (hasFiles(e)) { dragDepth++; $('#drop').hidden = false; } });
+  window.addEventListener('dragleave', e => { if (hasFiles(e) && --dragDepth <= 0) { dragDepth = 0; $('#drop').hidden = true; } });
+  window.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener('drop', e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); dragDepth = 0; $('#drop').hidden = true;
+    handleFiles([...e.dataTransfer.files]);
+  });
+
+  /* ----- output window ----- */
+  $('#bOutput').addEventListener('click', () => {
+    if (outWin && !outWin.closed) { outWin.focus(); return; }
+    const u = new URL(location.href); u.hash = ''; u.search = '?output&lang=' + LANG;
+    const w = window.open(u.href, 'gcl-output', 'popup=yes,width=1280,height=720');
+    if (!w) { toast(T('toast.popup')); return; }
+    outWin = w; outBeat = null; updateOutStatus();
+  });
+  listen((m, src) => {
+    if (m.role !== 'output') return;
+    if (src && (!outWin || outWin.closed)) outWin = src; // found again after this page was reloaded
+    if (m.t === 'hello') sendSync();
+    else if (m.t === 'beat') { outBeat = { ...m, at: Date.now() }; updateOutStatus(); }
+    else if (m.t === 'key') { if (m.k === 'go') go(); else if (m.k === 'stop') stop(); }
+  });
+  function updateOutStatus() {
+    const b = outBeat, fresh = b && Date.now() - b.at < 3000, open = outWin && !outWin.closed;
+    let cls = '', dot = '', text;
+    if (fresh && b.vis !== 'visible') { cls = 'warn'; dot = 'warn'; text = T('out.hidden'); }
+    else if (fresh) { dot = 'ok'; text = T('out.ok', b.fps, b.w, b.h, b.fs); }
+    else if (open) { cls = b ? 'warn' : ''; dot = b ? 'warn' : ''; text = T(b ? 'out.lost' : 'out.wait'); }
+    else text = T('out.none');
+    $('#outStatus').className = 'out-status ' + cls; $('#outDot').className = 'dot ' + dot; $('#outText').textContent = text;
+  }
+  setInterval(updateOutStatus, 500);
+
+  /* ----- preview ----- */
+  function renderPvTabs() {
+    $$('#pvTabs button').forEach(b => b.classList.toggle('on', b.dataset.pv === pvMode));
+    $('#pvOff').hidden = pvMode !== 'off';
+  }
+  $('#pvTabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-pv]'); if (!b) return;
+    pvMode = b.dataset.pv; store.set(PV_KEY, pvMode); pvStart = now(); renderPvTabs();
+    if (R && pvMode === 'off') R.render([], now());
+  });
+  $('#resSel').addEventListener('change', e => { show.scale = +e.target.value; e.target.blur(); save(); sendSync(); });
+  let tick = 0;
+  (function loop() {
+    requestAnimationFrame(loop);
+    if (!R || pvMode === 'off' || (tick++ & 1)) return; // about 30 fps, small: the output gets the GPU first
+    const t = now();
+    if (pvMode === 'live') R.render(layers, t, 1, 560);
+    else {
+      const c = cueById(selId);
+      R.render(c ? [{ key: 'pv:' + c.id + ':' + pvStart, id: c.id, start: pvStart, fadeDur: 0 }] : [], t, 1, 560);
+    }
+  })();
+
+  /* ----- keyboard ----- */
+  const isTyping = el => el && (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || (el.tagName === 'INPUT' && !['button', 'checkbox', 'radio', 'range'].includes(el.type)));
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+      stop(); return;
+    }
+    if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) go(); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!show.cues.length) return;
+      const i = selIndex(), d = e.key === 'ArrowDown' ? 1 : -1;
+      const j = i < 0 ? (d > 0 ? 0 : show.cues.length - 1) : Math.max(0, Math.min(show.cues.length - 1, i + d));
+      select(show.cues[j].id, { scroll: true });
+    }
+  });
+  // Space must never "click" a focused button instead of GO.
+  window.addEventListener('keyup', e => { if (e.code === 'Space' && !isTyping(e.target)) e.preventDefault(); });
+  document.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+  $('#bGo').addEventListener('click', go);
+  $('#bStop').addEventListener('click', stop);
+
+  $$('.lang-btn').forEach(b => b.addEventListener('click', () => {
+    LANG = b.dataset.lang; store.set(LANG_KEY, LANG); renderAll(); updateOutStatus(); sendSync();
+  }));
+
+  /* ----- start ----- */
+  if (!R) toast(T('toast.noGL'));
+  compileAll(); // compile every cue now, before the show starts
+  renderAll(); updateOutStatus();
+  // For tests in the browser console: GCL.errors()
+  window.GCL = { go, stop, show: () => show, layers: () => layers, errors: () => show.cues.map(c => [c.name, errOf(c.id)]) };
+}
+
+/* =========================================================
+   Output window
+   ========================================================= */
+function startOutput() {
+  document.body.classList.add('output');
+  $('#output').hidden = false;
+  applyStatic(); document.title = T('out.title');
+  const cv = $('#outView');
+  let layers = [], scale = 1;
+  const R = createRenderer(cv);
+  if (!R) { $('#outWait').textContent = T('toast.noGL'); return; }
+  const opener = window.opener;
+  listen((m, src) => {
+    if (m.role !== 'control' || m.t !== 'sync') return;
+    if (src && src !== opener) return; // direct messages only from the window that opened us
+    if (!Array.isArray(m.cues) || !Array.isArray(m.layers)) return;
+    $('#outWait').hidden = true;
+    layers = m.layers;
+    R.sync(m.cues, layers.map(l => l.id));
+    scale = SCALES.includes(m.scale) ? m.scale : 1;
+    if (LANGS.includes(m.lang) && m.lang !== LANG) { LANG = m.lang; applyStatic(); document.title = T('out.title'); }
+  });
+  post(opener, { role: 'output', t: 'hello' });
+
+  let frames = 0, fps = 0, fpsT = performance.now();
+  (function loop() {
+    requestAnimationFrame(loop);
+    R.render(layers, now(), scale);
+    frames++;
+    const p = performance.now();
+    if (p - fpsT >= 1000) { fps = Math.round(frames * 1000 / (p - fpsT)); frames = 0; fpsT = p; }
+  })();
+  setInterval(() => post(opener, { role: 'output', t: 'beat', vis: document.visibilityState, fps, w: cv.width, h: cv.height, fs: !!document.fullscreenElement }), 500);
+
+  const toggleFs = () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else document.documentElement.requestFullscreen().catch(() => {});
+  };
+  window.addEventListener('dblclick', toggleFs);
+  window.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) post(opener, { role: 'output', t: 'key', k: 'go' }); }
+    else if (e.key === 'Escape') post(opener, { role: 'output', t: 'key', k: 'stop' });
+    else if (e.key === 'f' || e.key === 'F') toggleFs();
+  });
+  // Hide the cursor and the hint when the mouse is still.
+  let idleTimer = 0;
+  const wake = () => { document.body.classList.remove('idle'); clearTimeout(idleTimer); idleTimer = setTimeout(() => document.body.classList.add('idle'), 2500); };
+  window.addEventListener('mousemove', wake);
+  idleTimer = setTimeout(() => document.body.classList.add('idle'), 5000);
+}
+
+if (IS_OUTPUT) startOutput(); else startControl();
+</script>
+</body>
+</html>
