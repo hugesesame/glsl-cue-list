@@ -6,12 +6,12 @@
 <title>GLSL Cue List</title>
 <meta name="description" content="Line up GLSL shaders as cues and play them one by one with GO. Runs in the browser.">
 <meta name="theme-color" content="#0a0b0e">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0b0e'/%3E%3Crect x='6' y='8' width='20' height='3' rx='1' fill='%23e8eaef'/%3E%3Crect x='6' y='14.5' width='20' height='3' rx='1' fill='%237cf0c4'/%3E%3Crect x='6' y='21' width='20' height='3' rx='1' fill='%23e8eaef'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0b0e'/%3E%3Crect x='6' y='8' width='20' height='3' rx='1' fill='%23e8eaef'/%3E%3Crect x='6' y='14.5' width='20' height='3' rx='1' fill='%232ecc71'/%3E%3Crect x='6' y='21' width='20' height='3' rx='1' fill='%23e8eaef'/%3E%3C/svg%3E">
 <style>
 :root{
   --bg:#0a0b0e; --ed:#0c0e12; --panel:#101217; --panel2:#151820; --line:#1f222a; --line2:#2a2e38;
   --text:#e8eaef; --text2:#b3b8c3; --muted:#7c8290; --faint:#4b505c;
-  --accent:#7cf0c4; --accent-ink:#04221a; --accent-dim:rgba(124,240,196,.10); --accent-line:rgba(124,240,196,.34);
+  --accent:#2ecc71; --accent-dim:rgba(46,204,113,.12); --accent-line:rgba(46,204,113,.40);
   --err:#ff6b6b; --err-dim:rgba(255,107,107,.10); --warn:#ffc46b;
   --mono:"SF Mono",SFMono-Regular,"JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace;
   --sans:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,"Segoe UI",sans-serif;
@@ -59,6 +59,9 @@ kbd{font-size:.85em;border:1px solid var(--line2);border-bottom-width:2px;border
 .icbtn:hover{border-color:#3a3f4b;color:var(--text)}
 .icbtn.danger:hover{border-color:var(--err);color:var(--err)}
 .icbtn:disabled{opacity:.35;cursor:default}
+#bFull{width:32px;height:32px}
+#bFull .fs-out,.is-fs #bFull .fs-in{display:none}
+.is-fs #bFull .fs-out{display:inline}
 .inp{height:28px;background:var(--panel2);border:1px solid var(--line2);border-radius:7px;color:var(--text);padding:0 8px;font:inherit;font-size:12.5px}
 .inp:focus{border-color:var(--accent-line);outline:none}
 .inp:disabled{opacity:.4}
@@ -67,19 +70,20 @@ kbd{font-size:.85em;border:1px solid var(--line2);border-bottom-width:2px;border
 .seg button:hover{color:var(--text)}
 .seg button.on{background:var(--accent-dim);color:var(--accent)}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--faint);flex-shrink:0}
-.dot.ok{background:var(--accent);box-shadow:0 0 8px rgba(124,240,196,.55)}
+.dot.ok{background:var(--accent);box-shadow:0 0 8px rgba(46,204,113,.55)}
 .dot.err{background:var(--err);box-shadow:0 0 8px rgba(255,107,107,.55)}
 .dot.warn{background:var(--warn);box-shadow:0 0 8px rgba(255,196,107,.5)}
 
 /* ===== Transport ===== */
 .list-area{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
 .transport{display:flex;align-items:center;gap:14px;padding:16px;border-bottom:1px solid var(--line)}
-.go{width:136px;height:76px;flex-shrink:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:700 28px/1 var(--mono);letter-spacing:.14em;box-shadow:0 0 0 4px var(--accent-dim)}
-.go:hover{filter:brightness(1.07)}
-.go:disabled{opacity:.3;cursor:default;filter:none;box-shadow:none}
+.go{width:136px;height:76px;flex-shrink:0;border-radius:10px;background:transparent;color:var(--accent);border:2px solid var(--accent);font:700 32px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.04em}
+.go:hover:not(:disabled){background:var(--accent-dim)}
+.go:active:not(:disabled){background:rgba(46,204,113,.25);transform:translateY(1px)}
+.go:disabled{opacity:.3;cursor:default}
 .go.hit{animation:hit .3s ease-out}
-@keyframes hit{from{filter:brightness(1.5);box-shadow:0 0 0 10px var(--accent-dim)}}
-.stop{height:76px;padding:0 18px;flex-shrink:0;border:1px solid var(--line2);border-radius:12px;font:600 14px var(--mono);letter-spacing:.12em;color:var(--text2)}
+@keyframes hit{from{background:rgba(46,204,113,.35)}}
+.stop{height:76px;padding:0 18px;flex-shrink:0;border:1px solid var(--line2);border-radius:10px;font:600 14px var(--mono);letter-spacing:.12em;color:var(--text2)}
 .stop:hover{border-color:var(--err);color:var(--err)}
 .np{display:grid;gap:2px;min-width:0;flex:1;padding-left:4px}
 .np-row{display:flex;gap:10px;align-items:baseline;min-width:0}
@@ -91,7 +95,10 @@ kbd{font-size:.85em;border:1px solid var(--line2);border-bottom-width:2px;border
 
 /* ===== Cue list ===== */
 .cues{flex:1;overflow:auto;min-height:0}
-.cue-head,.cue{display:grid;grid-template-columns:52px 32px minmax(0,1fr) 110px 18px;align-items:center;gap:8px;padding:0 16px}
+.cue-head,.cue{display:grid;grid-template-columns:12px 52px 32px minmax(0,1fr) 110px 18px;align-items:center;gap:8px;padding:0 16px 0 8px}
+.c-grip{display:grid;place-items:center;height:100%;color:var(--faint);cursor:grab}
+.cue:hover .c-grip{color:var(--muted)}
+.cue .c-grip:hover{color:var(--text)}
 .cue-head{height:30px;font:11px var(--mono);letter-spacing:.1em;color:var(--muted);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1;text-transform:uppercase}
 .cue{height:42px;border-bottom:1px solid var(--line);user-select:none;cursor:default}
 .cue:hover{background:var(--panel)}
@@ -109,6 +116,7 @@ kbd{font-size:.85em;border:1px solid var(--line2);border-bottom-width:2px;border
 .empty{padding:28px 16px;color:var(--muted);font-size:13px;line-height:1.8}
 .list-foot{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px;border-top:1px solid var(--line);align-items:center}
 .keys{margin-left:auto;font-size:11.5px;color:var(--muted);white-space:nowrap}
+@media (max-width:1280px){.keys-more{display:none}}
 
 /* ===== Side: preview & inspector ===== */
 .side{display:flex;flex-direction:column;min-height:0;overflow:auto}
@@ -158,6 +166,33 @@ textarea.code:focus{border-color:var(--accent-line);outline:none}
 }
 
 /* ===== Output window ===== */
+/* ===== Help window ===== */
+body.help-mode{overflow:auto}
+.help{max-width:720px;margin:0 auto;padding:0 24px 96px}
+.h-top{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;height:52px;background:var(--bg);border-bottom:1px solid var(--line)}
+.h-top .sub{font:12px var(--mono);letter-spacing:.14em;color:var(--muted)}
+.help h1{font-size:26px;line-height:1.3;margin:40px 0 10px;letter-spacing:-.01em}
+.h-lead{margin:0 0 28px;color:var(--text2);font-size:15px;line-height:1.8}
+.h-toc{margin:0;padding:0;list-style:none;columns:2;column-gap:32px;counter-reset:t}
+.h-toc li{counter-increment:t;padding:3px 0;break-inside:avoid;font-size:14px}
+.h-toc li::before{content:counter(t,decimal-leading-zero);font:11px var(--mono);color:var(--faint);margin-right:10px}
+.h-toc a{color:var(--text2);text-decoration:none}
+.h-toc a:hover{color:var(--accent)}
+.help section{margin-top:36px;padding-top:22px;border-top:1px solid var(--line);scroll-margin-top:64px}
+.help h2{display:flex;gap:12px;align-items:baseline;margin:0 0 12px;font-size:17px}
+.h-n{font:12px var(--mono);color:var(--accent)}
+.help h3{margin:18px 0 6px;font-size:14px;color:var(--text)}
+.help p,.help li{color:var(--text2);font-size:14px;line-height:1.85}
+.help p{margin:0 0 10px}
+.help ul,.help ol{margin:0 0 10px;padding-left:20px}
+.help li+li{margin-top:3px}
+.help b{color:var(--text);font-weight:600}
+.help code{font-size:12.5px;color:var(--text);background:var(--panel2);padding:1px 5px;border-radius:4px}
+.h-keys{width:100%;border-collapse:collapse}
+.h-keys td{padding:8px 0;border-bottom:1px solid var(--line);color:var(--text2);font-size:14px;vertical-align:top}
+.h-keys td:first-child{width:170px;padding-right:16px;white-space:nowrap}
+.h-keys tr.grp td{padding-top:20px;color:var(--muted);font:11px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+@media (max-width:560px){.h-toc{columns:1}.h-keys td:first-child{width:auto}}
 body.output{background:#000}
 body.output.idle{cursor:none}
 #outView{position:fixed;inset:0;width:100vw;height:100vh;display:block}
@@ -178,7 +213,9 @@ body.idle .out-hint{opacity:0}
     <button class="btn" id="bImport" data-i18n="btn.import"></button>
     <button class="btn" id="bExport" data-i18n="btn.export"></button>
     <button class="btn on" id="bOutput"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2.5" width="13" height="9" rx="1.5"/><path d="M5.5 14h5M8 11.5V14"/></svg><span data-i18n="btn.output"></span></button>
-    <div class="lang" role="group" aria-label="Language"><button class="lang-btn" data-lang="en">EN</button><button class="lang-btn" data-lang="ja">日本語</button></div>
+    <div class="lang" role="group" aria-label="Language"><button class="lang-btn" data-lang="en">EN</button><button class="lang-btn" data-lang="ja">JPN</button></div>
+    <button class="btn ghost" id="bHelp" data-i18n="btn.help"></button>
+    <button class="icbtn" id="bFull"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path class="fs-in" d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/><path class="fs-out" d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg></button>
   </header>
 
   <main class="main">
@@ -193,7 +230,7 @@ body.idle .out-hint{opacity:0}
         </div>
       </div>
       <div class="cues" id="cues">
-        <div class="cue-head"><span></span><span>#</span><span data-i18n="col.name"></span><span data-i18n="col.trans"></span><span></span></div>
+        <div class="cue-head"><span></span><span></span><span>#</span><span data-i18n="col.name"></span><span data-i18n="col.trans"></span><span></span></div>
         <div id="cueRows"></div>
         <div class="empty" id="empty" hidden data-i18n-html="empty"></div>
       </div>
@@ -246,6 +283,8 @@ body.idle .out-hint{opacity:0}
   <div class="toast" id="toast" hidden></div>
 </div>
 
+<div id="help" class="help" hidden></div>
+
 <div id="output" hidden>
   <canvas id="outView"></canvas>
   <div class="out-wait" id="outWait" data-i18n="out.waiting"></div>
@@ -265,6 +304,11 @@ const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(
 // One clock shared by every window on this computer (performance.now() alone differs per window).
 const now = () => performance.timeOrigin + performance.now();
 const IS_OUTPUT = new URLSearchParams(location.search).has('output');
+const IS_HELP = new URLSearchParams(location.search).has('help');
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+const MOD = IS_MAC ? '⌘' : 'Ctrl+';
+// In fullscreen, let Esc reach the page (STOP) instead of leaving fullscreen. Chrome only; hold Esc to leave.
+const lockEsc = () => { try { navigator.keyboard?.lock?.(['Escape']).catch(() => {}); } catch (e) {} };
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
@@ -291,7 +335,18 @@ const UI = {
     cut: 'Cut', fade: 'Fade', fadeS: s => `Fade ${s}s`,
     'add.cue': 'New cue', 'add.file': 'Load shader files…', 'add.examples': 'Add examples',
     empty: 'No cues yet.<br>Add a <b>New cue</b>, <b>load shader files</b>, or drop <code>.glsl</code> / <code>.frag</code> files here.',
-    keys: '<kbd>Space</kbd> GO · <kbd>Esc</kbd> STOP · <kbd>↑</kbd><kbd>↓</kbd> choose next',
+    keys: () => `<kbd>Space</kbd> GO · <kbd>Esc</kbd> STOP · <kbd>↑</kbd><kbd>↓</kbd> choose next<span class="keys-more"> · <kbd>F</kbd> fullscreen · <kbd>${MOD}Z</kbd> undo</span>`,
+    'fs.on': 'Fullscreen (F)', 'fs.off': 'Exit fullscreen (F)',
+    'btn.help': 'Help', 'help.title': 'GLSL Cue List — Help', 'grip.title': 'Drag to reorder',
+    'ft.show': 'GLSL Cue List show',
+    'toast.exported': name => `Saved "${name}"`, 'toast.downloaded': name => `Saved "${name}" to your Downloads folder`,
+    'toast.exportFail': 'Could not save the file. Try again, or choose another folder.',
+    'toast.deleted': name => `Deleted "${name}" · ${MOD}Z to undo`,
+    'toast.undo': l => `Undone: ${l}`, 'toast.redo': l => `Redone: ${l}`,
+    'toast.noUndo': 'Nothing to undo', 'toast.noRedo': 'Nothing to redo',
+    'u.of': (l, n) => `${l} (${n})`, 'u.add': 'Add cues', 'u.del': 'Delete cue', 'u.move': 'Reorder cues', 'u.cueName': 'Rename cue',
+    'u.trans': 'Change transition', 'u.dur': 'Change fade time', 'u.code': 'Edit code', 'u.showName': 'Rename show',
+    'u.new': 'New show', 'u.import': 'Import show', 'u.scale': 'Change output resolution',
     errCount: n => n === 1 ? '1 cue has an error' : `${n} cues have errors`,
     'pv.live': 'Live', 'pv.cue': 'Selected cue', 'pv.off': 'Off',
     'pv.offNote': 'Preview is off (this saves GPU power for the output).',
@@ -306,7 +361,6 @@ const UI = {
     'insp.line': n => `Line ${n}`, 'insp.lastGood': 'The output keeps showing the last version that worked.', 'insp.noGL': 'Not checked (no WebGL2)',
     'btn.up': 'Move up', 'btn.down': 'Move down', 'btn.dup': 'Duplicate', 'btn.del': 'Delete',
     'new.name': 'New cue', copy: 'copy',
-    'confirm.del': name => `Delete the cue "${name}"?`,
     'confirm.new': 'Start a new, empty show?\nThe current show will be replaced. Export it first if you want to keep it.',
     'confirm.import': 'Replace the current show with the imported one?',
     drop: 'Drop shader files (.glsl / .frag) or a show file (.json)',
@@ -329,7 +383,18 @@ const UI = {
     cut: 'カット', fade: 'フェード', fadeS: s => `フェード ${s}秒`,
     'add.cue': '新しいキュー', 'add.file': 'シェーダーを読み込む…', 'add.examples': '作例を追加',
     empty: 'キューがまだありません。<br><b>新しいキュー</b>を作るか、<b>シェーダーを読み込む</b>か、<code>.glsl</code> / <code>.frag</code> ファイルをここにドロップしてください。',
-    keys: '<kbd>Space</kbd> GO · <kbd>Esc</kbd> STOP · <kbd>↑</kbd><kbd>↓</kbd> 次を選ぶ',
+    keys: () => `<kbd>Space</kbd> GO · <kbd>Esc</kbd> STOP · <kbd>↑</kbd><kbd>↓</kbd> 次を選ぶ<span class="keys-more"> · <kbd>F</kbd> 全画面 · <kbd>${MOD}Z</kbd> 取り消し</span>`,
+    'fs.on': '全画面（F）', 'fs.off': '全画面を終わる（F）',
+    'btn.help': 'ヘルプ', 'help.title': 'GLSL Cue List — ヘルプ', 'grip.title': 'ドラッグで並べ替え',
+    'ft.show': 'GLSL Cue List のショー',
+    'toast.exported': name => `「${name}」を保存しました`, 'toast.downloaded': name => `「${name}」をダウンロードフォルダに保存しました`,
+    'toast.exportFail': 'ファイルを保存できませんでした。もう一度試すか、別のフォルダを選んでください。',
+    'toast.deleted': name => `「${name}」を削除しました · ${MOD}Z で元に戻せます`,
+    'toast.undo': l => `取り消しました：${l}`, 'toast.redo': l => `やり直しました：${l}`,
+    'toast.noUndo': '取り消せる操作はありません', 'toast.noRedo': 'やり直せる操作はありません',
+    'u.of': (l, n) => `${l}（${n}）`, 'u.add': 'キューの追加', 'u.del': 'キューの削除', 'u.move': 'キューの並べ替え', 'u.cueName': 'キューの名前の変更',
+    'u.trans': '切り替えの変更', 'u.dur': 'フェード秒数の変更', 'u.code': 'コードの編集', 'u.showName': 'ショーの名前の変更',
+    'u.new': '新しいショー', 'u.import': 'ショーの読み込み', 'u.scale': '出力の解像度の変更',
     errCount: n => `${n}個のキューにエラーがあります`,
     'pv.live': 'ライブ', 'pv.cue': '選択中のキュー', 'pv.off': 'オフ',
     'pv.offNote': 'プレビューはオフです（出力のために GPU の力を残します）',
@@ -344,7 +409,6 @@ const UI = {
     'insp.line': n => `${n}行目`, 'insp.lastGood': '出力には、最後に動いたバージョンが映り続けます。', 'insp.noGL': '確認できません（WebGL2 なし）',
     'btn.up': '上へ', 'btn.down': '下へ', 'btn.dup': '複製', 'btn.del': '削除',
     'new.name': '新しいキュー', copy: 'コピー',
-    'confirm.del': name => `キュー「${name}」を削除しますか？`,
     'confirm.new': '新しい空のショーを始めますか？\nいまのショーは置き換わります。残したい場合は、先に「書き出す」で保存してください。',
     'confirm.import': 'いまのショーを、読み込んだショーで置き換えますか？',
     drop: 'シェーダー（.glsl / .frag）か、ショーのファイル（.json）をドロップ',
@@ -821,6 +885,44 @@ function startControl() {
   const selIndex = () => show.cues.findIndex(c => c.id === selId);
   const cueById = id => show.cues.find(c => c.id === id);
 
+  /* ----- undo / redo (edits only; GO and STOP are never undone) ----- */
+  // A step is a copy of the show. Cue objects are copied, the code strings are shared, so steps are cheap.
+  const UNDO_MAX = 200;
+  let undoStack = [], redoStack = [], lastKind = null;
+  const snap = () => ({ name: show.name, scale: show.scale, cues: show.cues.map(c => ({ ...c })), selId });
+  const sameShow = (a, b) => a.name === b.name && a.scale === b.scale && a.cues.length === b.cues.length
+    && a.cues.every((c, i) => { const d = b.cues[i]; return c.id === d.id && c.name === d.name && c.trans === d.trans && c.dur === d.dur && c.code === d.code; });
+  const cueLbl = (key, c) => c ? T('u.of', T(key), c.name || T('untitled')) : T(key);
+  // Call before changing the show. Typing in one field (same kind) is one step until the field loses focus.
+  function checkpoint(kind, label) {
+    redoStack = [];
+    if (kind && kind === lastKind) return;
+    lastKind = kind;
+    undoStack.push({ state: snap(), label });
+    if (undoStack.length > UNDO_MAX) undoStack.shift();
+  }
+  function restore(st) {
+    if (isTyping(document.activeElement)) document.activeElement.blur(); // so every box shows the restored text
+    show = { name: st.name, scale: st.scale, cues: st.cues.map(c => ({ ...c })) };
+    // Keep the standby cue when it still exists, so an undo never changes what GO plays next.
+    if (!cueById(selId)) selId = cueById(st.selId) ? st.selId : (show.cues[0] || {}).id ?? null;
+    clearTimeout(codeTimer);
+    saveNow(); savePlayback(); compileAll(); sendSync(); renderAll();
+  }
+  function stepHistory(from, to, doneKey, noneKey) {
+    lastKind = null;
+    const cur = snap();
+    let step;
+    while ((step = from.pop()) && sameShow(step.state, cur)) {} // skip steps that changed nothing
+    if (!step) { toast(T(noneKey)); return; }
+    to.push({ state: cur, label: step.label });
+    restore(step.state);
+    toast(T(doneKey, step.label));
+  }
+  const undo = () => stepHistory(undoStack, redoStack, 'toast.undo', 'toast.noUndo');
+  const redo = () => stepHistory(redoStack, undoStack, 'toast.redo', 'toast.noRedo');
+  window.addEventListener('focusout', () => { lastKind = null; });
+
   /* ----- saving & syncing ----- */
   let saveTimer = 0, saveWarned = false;
   function saveNow() {
@@ -879,13 +981,14 @@ function startControl() {
   function scrollToSel() { const el = $(`.cue[data-id="${selId}"]`); if (el) el.scrollIntoView({ block: 'nearest' }); }
 
   /* ----- rendering the page ----- */
+  const GRIP = '<svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor"><circle cx="2" cy="3" r="1.1"/><circle cx="6" cy="3" r="1.1"/><circle cx="2" cy="7" r="1.1"/><circle cx="6" cy="7" r="1.1"/><circle cx="2" cy="11" r="1.1"/><circle cx="6" cy="11" r="1.1"/></svg>';
   const cueLabel = (c, i) => `<span class="n">${i + 1}</span>${esc(c.name || T('untitled'))}`;
   function renderList() {
     $('#cueRows').innerHTML = show.cues.map((c, i) => {
       const err = errOf(c.id), live = c.id === liveId, sel = c.id === selId;
       const cls = ['cue', sel && 'sel', live && 'live'].filter(Boolean).join(' ');
       const state = live ? '▶' : sel ? `<span class="nx">${esc(T('next').toUpperCase())}</span>` : '';
-      return `<div class="${cls}" data-id="${c.id}" draggable="true"><span class="c-state">${state}</span><span class="c-num">${i + 1}</span><span class="c-name">${esc(c.name) || `<span style="color:var(--faint)">${esc(T('untitled'))}</span>`}</span><span class="c-trans">${c.trans === 'fade' ? esc(T('fadeS', fmtSec(c.dur))) : esc(T('cut'))}</span><span>${err ? '<span class="dot err"></span>' : ''}</span></div>`;
+      return `<div class="${cls}" data-id="${c.id}" draggable="true"><span class="c-grip" title="${esc(T('grip.title'))}">${GRIP}</span><span class="c-state">${state}</span><span class="c-num">${i + 1}</span><span class="c-name">${esc(c.name) || `<span style="color:var(--faint)">${esc(T('untitled'))}</span>`}</span><span class="c-trans">${c.trans === 'fade' ? esc(T('fadeS', fmtSec(c.dur))) : esc(T('cut'))}</span><span>${err ? '<span class="dot err"></span>' : ''}</span></div>`;
     }).join('');
     $('#empty').hidden = show.cues.length > 0;
   }
@@ -946,6 +1049,7 @@ function startControl() {
   }
   function addCues(cues, after = selIndex()) {
     if (!cues.length) return;
+    checkpoint(null, T('u.add'));
     const at = after >= 0 ? after + 1 : show.cues.length;
     show.cues.splice(at, 0, ...cues);
     selId = cues[0].id; pvStart = now();
@@ -954,28 +1058,32 @@ function startControl() {
   function moveCue(id, to) {
     const from = show.cues.findIndex(c => c.id === id);
     if (from < 0) return;
+    checkpoint(null, cueLbl('u.move', show.cues[from]));
     const [c] = show.cues.splice(from, 1);
     show.cues.splice(Math.max(0, Math.min(show.cues.length, to > from ? to - 1 : to)), 0, c);
     changed({ insp: true });
   }
   function deleteCue(id) {
     const i = show.cues.findIndex(c => c.id === id); if (i < 0) return;
-    if (!confirm(T('confirm.del', show.cues[i].name || T('untitled')))) return;
+    const name = show.cues[i].name || T('untitled');
+    checkpoint(null, cueLbl('u.del', show.cues[i]));
     show.cues.splice(i, 1);
     if (selId === id) selId = (show.cues[i] || show.cues[i - 1] || {}).id ?? null;
     changed({ code: true, insp: true });
+    toast(T('toast.deleted', name));
   }
 
-  $('#showName').addEventListener('input', e => { show.name = e.target.value; save(); });
+  $('#showName').addEventListener('input', e => { checkpoint('showName', T('u.showName')); show.name = e.target.value; save(); });
   $('#showName').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-  $('#iName').addEventListener('input', e => { const c = cueById(inspId); if (c) { c.name = e.target.value; changed(); } });
+  $('#iName').addEventListener('input', e => { const c = cueById(inspId); if (c) { checkpoint('cueName:' + c.id, cueLbl('u.cueName', c)); c.name = e.target.value; changed(); } });
   $('#iName').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-  $('#iTrans').addEventListener('change', e => { const c = cueById(inspId); if (c) { c.trans = e.target.value; e.target.blur(); changed({ insp: true }); } });
-  $('#iDur').addEventListener('change', e => { const c = cueById(inspId); if (c) { c.dur = clampDur(e.target.value); changed({ insp: true }); } });
+  $('#iTrans').addEventListener('change', e => { const c = cueById(inspId); if (c) { checkpoint(null, cueLbl('u.trans', c)); c.trans = e.target.value; e.target.blur(); changed({ insp: true }); } });
+  $('#iDur').addEventListener('change', e => { const c = cueById(inspId); if (c) { checkpoint(null, cueLbl('u.dur', c)); c.dur = clampDur(e.target.value); changed({ insp: true }); } });
   $('#iDur').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
   let codeTimer = 0;
   $('#iCode').addEventListener('input', e => {
     const c = cueById(inspId); if (!c) return;
+    checkpoint('code:' + c.id, cueLbl('u.code', c));
     c.code = e.target.value; save();
     clearTimeout(codeTimer); codeTimer = setTimeout(() => changed({ code: true }), 350);
   });
@@ -983,13 +1091,18 @@ function startControl() {
     if (e.key === 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault();
       const ta = e.target, s = ta.selectionStart, en = ta.selectionEnd;
-      if (!e.shiftKey && s === en) ta.setRangeText('  ', s, en, 'end');
+      // execCommand keeps the code box's own undo (⌘Z while typing) working; setRangeText is the fallback.
+      const put = (text, a, b, mode) => {
+        ta.setSelectionRange(a, b);
+        if (!document.execCommand('insertText', false, text)) { ta.setRangeText(text, a, b, mode); ta.dispatchEvent(new Event('input')); }
+        if (mode === 'select') ta.setSelectionRange(a, a + text.length);
+      };
+      if (!e.shiftKey && s === en) put('  ', s, en, 'end');
       else {
         const ls = ta.value.lastIndexOf('\n', s - 1) + 1, block = ta.value.slice(ls, en);
         const out = e.shiftKey ? block.replace(/^ {1,2}/gm, '') : block.replace(/^/gm, '  ');
-        ta.setRangeText(out, ls, en, 'select');
+        if (out !== block) put(out, ls, en, 'select');
       }
-      ta.dispatchEvent(new Event('input'));
     }
   });
   $('#iErrs').addEventListener('click', e => {
@@ -1041,6 +1154,7 @@ function startControl() {
     const s = normShow(o);
     if (!s) { toast(T('toast.badFile', fileName)); return; }
     if (show.cues.length && !confirm(T('confirm.import'))) return;
+    checkpoint(null, T('u.import'));
     show = s; selId = show.cues.length ? show.cues[0].id : null; pvStart = now();
     saveNow(); compileAll(); sendSync(); renderAll();
     toast(T('toast.imported', show.cues.length));
@@ -1061,16 +1175,31 @@ function startControl() {
   $('#bImport').addEventListener('click', () => $('#fileIn').click());
   $('#bLoad').addEventListener('click', () => $('#fileIn').click());
   $('#fileIn').addEventListener('change', e => { handleFiles([...e.target.files]); e.target.value = ''; });
-  $('#bExport').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(exportShow(show), null, 2)], { type: 'application/json' });
+  $('#bExport').addEventListener('click', async () => {
+    const json = JSON.stringify(exportShow(show), null, 2);
+    const fileName = ((show.name || '').trim().replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '-') || 'show') + '.json';
+    // Chrome / Edge: ask where to save (it remembers the last folder). Other browsers: the Downloads folder.
+    if (window.showSaveFilePicker) {
+      let h = null;
+      try {
+        h = await showSaveFilePicker({ id: 'gcl-show', suggestedName: fileName, types: [{ description: T('ft.show'), accept: { 'application/json': ['.json'] } }] });
+      } catch (e) { if (e.name === 'AbortError') return; } // cancelled
+      if (h) {
+        try { const w = await h.createWritable(); await w.write(json); await w.close(); toast(T('toast.exported', h.name)); }
+        catch (e) { toast(T('toast.exportFail')); }
+        return;
+      }
+    }
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = ((show.name || '').trim().replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '-') || 'show') + '.json';
+    a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    a.download = fileName;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast(T('toast.downloaded', fileName));
   });
   $('#bNew').addEventListener('click', () => {
     if (show.cues.length && !confirm(T('confirm.new'))) return;
+    checkpoint(null, T('u.new'));
     show = { name: '', scale: 1, cues: [] }; selId = null;
     saveNow(); compileAll(); sendSync(); renderAll();
   });
@@ -1121,7 +1250,7 @@ function startControl() {
     pvMode = b.dataset.pv; store.set(PV_KEY, pvMode); pvStart = now(); renderPvTabs();
     if (R && pvMode === 'off') R.render([], now());
   });
-  $('#resSel').addEventListener('change', e => { show.scale = +e.target.value; e.target.blur(); save(); sendSync(); });
+  $('#resSel').addEventListener('change', e => { checkpoint(null, T('u.scale')); show.scale = +e.target.value; e.target.blur(); save(); sendSync(); });
   let tick = 0;
   (function loop() {
     requestAnimationFrame(loop);
@@ -1142,8 +1271,33 @@ function startControl() {
       if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
       stop(); return;
     }
+    // ⌘Z / ⇧⌘Z (Ctrl+Z / Ctrl+Y). In a text box, its own undo goes first (letter by letter);
+    // when it has nothing left, the app's undo takes over.
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.code === 'KeyZ' || (e.code === 'KeyY' && !e.metaKey))) {
+      e.preventDefault();
+      const back = !(e.code === 'KeyY' || e.shiftKey), el = e.target;
+      if (isTyping(el) && el.tagName !== 'SELECT') {
+        const before = el.value;
+        document.execCommand(back ? 'undo' : 'redo');
+        if (el.value !== before) return;
+      }
+      back ? undo() : redo();
+      return;
+    }
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && !isTyping(e.target)) {
+      // ⌘Delete: delete the chosen cue. ⌘↑ / ⌘↓: move it.
+      if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); if (selId) deleteCue(selId); return; }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        const i = selIndex(); if (i < 0) return;
+        if (e.key === 'ArrowUp' && i > 0) moveCue(selId, i - 1);
+        else if (e.key === 'ArrowDown' && i < show.cues.length - 1) moveCue(selId, i + 2);
+        scrollToSel(); return;
+      }
+    }
     if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) go(); }
+    else if (e.code === 'KeyF') { e.preventDefault(); toggleFs(); }
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (!show.cues.length) return;
@@ -1159,15 +1313,40 @@ function startControl() {
   $('#bStop').addEventListener('click', stop);
 
   $$('.lang-btn').forEach(b => b.addEventListener('click', () => {
-    LANG = b.dataset.lang; store.set(LANG_KEY, LANG); renderAll(); updateOutStatus(); sendSync();
+    LANG = b.dataset.lang; store.set(LANG_KEY, LANG); renderAll(); updateOutStatus(); sendSync(); renderFs();
+    if (helpWin && !helpWin.closed) post(helpWin, { role: 'control', t: 'lang', lang: LANG });
   }));
+
+  /* ----- help (its own window, in the current language) ----- */
+  let helpWin = null;
+  $('#bHelp').addEventListener('click', () => {
+    if (helpWin && !helpWin.closed) { post(helpWin, { role: 'control', t: 'lang', lang: LANG }); helpWin.focus(); return; }
+    const u = new URL(location.href); u.hash = ''; u.search = '?help&lang=' + LANG;
+    helpWin = window.open(u.href, 'gcl-help', 'popup=yes,width=780,height=900');
+    if (!helpWin) toast(T('toast.popup'));
+  });
+
+  /* ----- fullscreen (this control window) ----- */
+  function toggleFs() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else document.documentElement.requestFullscreen().then(lockEsc).catch(() => {});
+  }
+  function renderFs() {
+    const on = !!document.fullscreenElement;
+    document.body.classList.toggle('is-fs', on);
+    $('#bFull').title = T(on ? 'fs.off' : 'fs.on'); $('#bFull').setAttribute('aria-label', $('#bFull').title);
+  }
+  $('#bFull').hidden = !document.fullscreenEnabled;
+  $('#bFull').addEventListener('click', toggleFs);
+  document.addEventListener('fullscreenchange', renderFs);
+  renderFs();
 
   /* ----- start ----- */
   if (!R) toast(T('toast.noGL'));
   compileAll(); // compile every cue now, before the show starts
   renderAll(); updateOutStatus();
   // For tests in the browser console: GCL.errors()
-  window.GCL = { go, stop, show: () => show, layers: () => layers, errors: () => show.cues.map(c => [c.name, errOf(c.id)]) };
+  window.GCL = { go, stop, undo, redo, show: () => show, layers: () => layers, errors: () => show.cues.map(c => [c.name, errOf(c.id)]) };
 }
 
 /* =========================================================
@@ -1206,7 +1385,7 @@ function startOutput() {
 
   const toggleFs = () => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else document.documentElement.requestFullscreen().catch(() => {});
+    else document.documentElement.requestFullscreen().then(lockEsc).catch(() => {});
   };
   window.addEventListener('dblclick', toggleFs);
   window.addEventListener('keydown', e => {
@@ -1222,7 +1401,248 @@ function startOutput() {
   idleTimer = setTimeout(() => document.body.classList.add('idle'), 5000);
 }
 
-if (IS_OUTPUT) startOutput(); else startControl();
+/* =========================================================
+   Help window (index.html?help)
+   ========================================================= */
+const K = (...ks) => ks.map(k => `<kbd>${k}</kbd>`).join(' ');
+const KEYNAMES = {
+  redo: IS_MAC ? '⇧⌘Z' : 'Ctrl+Shift+Z', undo: MOD + 'Z', del: MOD + 'Delete', up: MOD + '↑', down: MOD + '↓',
+};
+const HELP = {
+  en: () => ({
+    lead: 'Line up GLSL shaders as cues and play them one after another with <b>GO</b>, like a cue list in a theater. You work in the <b>control window</b>; the <b>output window</b> goes to the projector or second screen.',
+    toc: 'Contents',
+    sections: [
+      ['start', 'Getting started', `
+        <ol>
+          <li>Add cues: <b>New cue</b>, <b>Load shader files…</b>, or drop <code>.glsl</code> / <code>.frag</code> files onto the window. <b>Add examples</b> adds four demo cues.</li>
+          <li>Click <b>Output window</b>. A second window opens.</li>
+          <li>Drag it to the projector or second screen, then double-click it (or press ${K('F')}) for fullscreen.</li>
+          <li>Back in the control window, press ${K('Space')} (GO) to play the next cue, and ${K('Esc')} (STOP) to fade to black.</li>
+        </ol>`],
+      ['cues', 'Cues', `
+        <ul>
+          <li>The list plays from top to bottom. The row marked <b>NEXT</b> is what GO plays next. <b>▶</b> marks the cue on screen now.</li>
+          <li>Click a cue to make it NEXT and edit it on the right. ${K('↑')} ${K('↓')} also choose.</li>
+          <li><b>Name</b>: type it in the editor, or double-click a row.</li>
+          <li><b>Transition</b>: <b>Cut</b> switches at once. <b>Fade</b> crossfades from the picture before it, over the seconds you set (0–60).</li>
+          <li><b>Reorder</b>: drag a row by its handle (the dots on the left), use the arrow buttons in the editor, or ${K(KEYNAMES.up)} / ${K(KEYNAMES.down)}.</li>
+          <li><b>Duplicate</b>: the copy button in the editor.</li>
+          <li><b>Delete</b>: the trash button or ${K(KEYNAMES.del)}. There is no confirmation; ${K(KEYNAMES.undo)} brings the cue back.</li>
+        </ul>`],
+      ['code', 'Writing shaders', `
+        <ul>
+          <li>Use the Shadertoy style: write <code>void mainImage(out vec4 fragColor, in vec2 fragCoord)</code>. What you wrote in ZERO to ONE works as it is.</li>
+          <li>You can use <code>iTime</code> (seconds since this cue's GO), <code>iResolution</code> (output size in pixels), <code>iFrame</code> and <code>iTimeDelta</code>. <code>iMouse</code> is always 0, because there is no mouse during a show.</li>
+          <li>The code is checked while you type. A cue with an error gets a red dot in the list, and the editor explains the error. Click the line number to jump to that line.</li>
+          <li>If a cue that worked before gets an error, the last working version keeps playing until you fix it.</li>
+          <li>${K('Tab')} indents, ${K('Shift')} + ${K('Tab')} removes the indent.</li>
+        </ul>`],
+      ['play', 'Playing the show', `
+        <ul>
+          <li><b>GO</b> (${K('Space')}) plays the NEXT cue and moves NEXT down one row. Two presses within 0.2 seconds count as one.</li>
+          <li><b>STOP</b> (${K('Esc')}) fades to black over 1 second. Press it again during that fade to cut to black at once.</li>
+          <li>${K('Space')} and ${K('Esc')} also work while the output window is in front.</li>
+          <li><b>Now</b> and <b>Next</b> at the top show what is on screen and what comes next.</li>
+          <li>Every cue is prepared when the show opens, so GO never waits.</li>
+          <li>If you reload the control window by mistake, the output keeps showing the same picture.</li>
+        </ul>`],
+      ['output', 'Output window', `
+        <ul>
+          <li>The line under the preview shows the output's frames per second, its size, and whether it is fullscreen.</li>
+          <li>Keep the output window visible. When it is minimized or hidden behind another window, the browser stops drawing it, and the control window warns you.</li>
+          <li>The mouse pointer hides itself after a few seconds.</li>
+          <li>If the window does not open, allow pop-ups for this page.</li>
+        </ul>`],
+      ['preview', 'Preview and output resolution', `
+        <ul>
+          <li><b>Live</b> shows what the output shows. <b>Selected cue</b> shows the cue you are editing. <b>Off</b> leaves more GPU power for the output.</li>
+          <li>The preview is drawn small, at about 30 frames per second, so the output gets the GPU first.</li>
+          <li><b>Output resolution</b>: 100%, 75% or 50%. Lower it if the output stutters.</li>
+        </ul>`],
+      ['save', 'Saving', `
+        <ul>
+          <li>The show is saved in this browser automatically.</li>
+          <li><b>Export</b> saves the show as a <code>.json</code> file with all the shader code inside. In Chrome and Edge you choose where to save it; other browsers put it in the Downloads folder.</li>
+          <li><b>Import…</b> opens a <code>.json</code> show (you can also drop one onto the window). It replaces the current show; ${K(KEYNAMES.undo)} brings the old one back.</li>
+          <li>The browser's saved data can be cleared, so export a copy before a show.</li>
+          <li><b>New show</b> starts with an empty list.</li>
+        </ul>`],
+      ['undo', 'Undo', `
+        <ul>
+          <li>${K(KEYNAMES.undo)} undoes the last edit, ${K(KEYNAMES.redo)} redoes it. A message at the bottom says what was undone.</li>
+          <li>GO and STOP are never undone, and undo never changes which cue is NEXT.</li>
+          <li>While you type in a box, ${K(KEYNAMES.undo)} first undoes your typing there.</li>
+        </ul>`],
+      ['fs', 'Fullscreen', `
+        <ul>
+          <li>The button at the top right, or ${K('F')}, makes the control window fullscreen.</li>
+          <li>In fullscreen ${K('Esc')} still means STOP. To leave fullscreen, press ${K('F')} or hold ${K('Esc')}.</li>
+        </ul>`],
+      ['keys', 'Keyboard shortcuts', `
+        <table class="h-keys">
+          <tr class="grp"><td colspan="2">Show</td></tr>
+          <tr><td>${K('Space')}</td><td>GO: play the NEXT cue</td></tr>
+          <tr><td>${K('Esc')}</td><td>STOP: fade to black. Twice: cut to black</td></tr>
+          <tr><td>${K('↑')} ${K('↓')}</td><td>Choose the NEXT cue</td></tr>
+          <tr class="grp"><td colspan="2">Editing</td></tr>
+          <tr><td>${K(KEYNAMES.up)} ${K(KEYNAMES.down)}</td><td>Move the chosen cue up / down</td></tr>
+          <tr><td>${K(KEYNAMES.del)}</td><td>Delete the chosen cue</td></tr>
+          <tr><td>${K(KEYNAMES.undo)}</td><td>Undo</td></tr>
+          <tr><td>${K(KEYNAMES.redo)}</td><td>Redo</td></tr>
+          <tr><td>${K('F')}</td><td>Fullscreen on / off</td></tr>
+          <tr class="grp"><td colspan="2">Output window</td></tr>
+          <tr><td>${K('Space')} ${K('Esc')}</td><td>GO and STOP, same as the control window</td></tr>
+          <tr><td>${K('F')} or double-click</td><td>Fullscreen on / off</td></tr>
+        </table>`],
+      ['check', 'Before the show', `
+        <ul>
+          <li>Open the show and check that no cue has a red dot. The top bar says how many cues have errors.</li>
+          <li>Try it on the real projector or screen, in fullscreen, and watch for stutter.</li>
+          <li>Export a backup copy.</li>
+          <li>If the computer struggles, turn the preview <b>Off</b> and close other apps and tabs.</li>
+        </ul>`],
+      ['trouble', 'When something goes wrong', `
+        <h3>The output is black</h3>
+        <p>Check that GO has been pressed, that the cue has no red dot, and that the line under the preview shows the output as connected.</p>
+        <h3>The output stutters</h3>
+        <p>Lower <b>Output resolution</b>, turn the preview <b>Off</b>, and close other apps and tabs.</p>
+        <h3>"No response from the output window"</h3>
+        <p>Close the output window and click <b>Output window</b> again.</p>
+        <h3>"WebGL was reset by the system"</h3>
+        <p>The computer reset its graphics. The app has already rebuilt everything; you don't need to do anything.</p>`],
+    ],
+  }),
+  ja: () => ({
+    lead: 'GLSL のシェーダーをキューとして並べ、劇場のキューリストのように <b>GO</b> で1つずつ再生するアプリです。操作は<b>操作画面</b>（このアプリの画面）で行い、<b>出力ウィンドウ</b>をプロジェクターや2台目の画面に映します。',
+    toc: '目次',
+    sections: [
+      ['start', 'はじめに', `
+        <ol>
+          <li>キューを足します。<b>新しいキュー</b>、<b>シェーダーを読み込む…</b>、または <code>.glsl</code> / <code>.frag</code> ファイルを画面にドロップします。<b>作例を追加</b>を押すと、4つのデモが入ります。</li>
+          <li><b>出力ウィンドウ</b>を押します。もう1つウィンドウが開きます。</li>
+          <li>そのウィンドウをプロジェクターや2台目の画面にドラッグし、ダブルクリック（または ${K('F')}）で全画面にします。</li>
+          <li>操作画面に戻り、${K('Space')}（GO）で次のキューを再生します。${K('Esc')}（STOP）で暗転します。</li>
+        </ol>`],
+      ['cues', 'キュー', `
+        <ul>
+          <li>リストは上から順に再生されます。<b>次</b>の印が付いた行が、次に GO で流れるキューです。<b>▶</b> は、いま画面に出ているキューです。</li>
+          <li>キューをクリックすると「次」になり、右側で編集できます。${K('↑')} ${K('↓')} でも選べます。</li>
+          <li><b>名前</b>：右側の欄に入力するか、行をダブルクリックします。</li>
+          <li><b>切り替え</b>：<b>カット</b>はすぐに切り替わります。<b>フェード</b>は、前の映像から指定した秒数（0〜60秒）をかけて重なりながら切り替わります。</li>
+          <li><b>並べ替え</b>：行の左にある点の部分をつかんでドラッグするか、右側の矢印ボタン、または ${K(KEYNAMES.up)} / ${K(KEYNAMES.down)} を使います。</li>
+          <li><b>複製</b>：右側の複製ボタンを押します。</li>
+          <li><b>削除</b>：ゴミ箱ボタンか ${K(KEYNAMES.del)}。確認は出ません。間違えたら ${K(KEYNAMES.undo)} で元に戻せます。</li>
+        </ul>`],
+      ['code', 'シェーダーの書き方', `
+        <ul>
+          <li>Shadertoy と同じ形で、<code>void mainImage(out vec4 fragColor, in vec2 fragCoord)</code> を書きます。ZERO to ONE で書いた作品は、そのまま動きます。</li>
+          <li>使える値：<code>iTime</code>（そのキューの GO からの秒数）、<code>iResolution</code>（出力の大きさ、ピクセル）、<code>iFrame</code>、<code>iTimeDelta</code>。<code>iMouse</code> は本番でマウスを使わないので、いつも 0 です。</li>
+          <li>コードは入力しながら確かめています。エラーのあるキューはリストに赤い点が付き、右側にエラーの説明が出ます。行番号を押すと、その行に移ります。</li>
+          <li>前は動いていたキューにエラーが出ても、直すまでは最後に動いた形のまま再生されます。</li>
+          <li>${K('Tab')} で字下げ、${K('Shift')} + ${K('Tab')} で字下げを戻します。</li>
+        </ul>`],
+      ['play', '本番の操作', `
+        <ul>
+          <li><b>GO</b>（${K('Space')}）で「次」のキューを再生し、「次」が1つ下に進みます。0.2秒以内に2回押しても1回と数えます。</li>
+          <li><b>STOP</b>（${K('Esc')}）で1秒かけて暗転します。暗転の途中でもう一度押すと、すぐに真っ暗になります。</li>
+          <li>出力ウィンドウが前にあるときも、${K('Space')} と ${K('Esc')} は使えます。</li>
+          <li>上の<b>再生中</b>と<b>次</b>に、いま出ているキューと次のキューが出ます。</li>
+          <li>ショーを開いたときに全部のキューを準備するので、GO を押して待たされることはありません。</li>
+          <li>操作画面をうっかり再読み込みしても、出力はそのままの映像を出し続けます。</li>
+        </ul>`],
+      ['output', '出力ウィンドウ', `
+        <ul>
+          <li>プレビューの下の行に、出力の1秒あたりのコマ数、大きさ、全画面かどうかが出ます。</li>
+          <li>出力ウィンドウは見える状態にしておきます。しまったり、ほかのウィンドウの裏に回ったりすると、ブラウザが描くのを止めてしまいます。そのときは操作画面に注意が出ます。</li>
+          <li>マウスの矢印は、数秒動かさないと消えます。</li>
+          <li>ウィンドウが開かないときは、このページのポップアップを許可してください。</li>
+        </ul>`],
+      ['preview', 'プレビューと出力の解像度', `
+        <ul>
+          <li><b>ライブ</b>は出力と同じ映像、<b>選択中のキュー</b>は編集中のキューを映します。<b>オフ</b>にすると、出力に GPU の力を多く残せます。</li>
+          <li>プレビューは、出力を優先するために、わざと小さく、1秒あたり約30コマで描いています。</li>
+          <li><b>出力の解像度</b>：100%、75%、50%。出力がカクつくときは下げてください。</li>
+        </ul>`],
+      ['save', '保存', `
+        <ul>
+          <li>ショーは、このブラウザに自動で保存されます。</li>
+          <li><b>書き出す</b>で、シェーダーのコードを全部含んだ <code>.json</code> ファイルとして保存できます。Chrome と Edge では保存先を選べます。ほかのブラウザでは、ダウンロードフォルダに保存されます。</li>
+          <li><b>読み込む…</b>で <code>.json</code> のショーを開きます（画面にドロップしても開けます）。いまのショーと入れ替わりますが、${K(KEYNAMES.undo)} で元に戻せます。</li>
+          <li>ブラウザに保存したデータは消えることがあるので、本番の前に書き出しておきましょう。</li>
+          <li><b>新しいショー</b>で、空のリストから始めます。</li>
+        </ul>`],
+      ['undo', '取り消し', `
+        <ul>
+          <li>${K(KEYNAMES.undo)} で直前の編集を取り消し、${K(KEYNAMES.redo)} でやり直します。画面の下に、何を取り消したかが出ます。</li>
+          <li>GO と STOP は取り消しません。取り消しても、「次」のキューは変わりません。</li>
+          <li>入力欄で文字を打っている最中は、${K(KEYNAMES.undo)} はまずその欄の入力を戻します。</li>
+        </ul>`],
+      ['fs', '全画面', `
+        <ul>
+          <li>右上のボタンか ${K('F')} で、操作画面を全画面にします。</li>
+          <li>全画面でも ${K('Esc')} は STOP のままです。全画面を終わるときは ${K('F')} を押すか、${K('Esc')} を長押しします。</li>
+        </ul>`],
+      ['keys', 'キーボードショートカット', `
+        <table class="h-keys">
+          <tr class="grp"><td colspan="2">本番</td></tr>
+          <tr><td>${K('Space')}</td><td>GO：「次」のキューを再生</td></tr>
+          <tr><td>${K('Esc')}</td><td>STOP：暗転。2回押すとすぐ真っ暗</td></tr>
+          <tr><td>${K('↑')} ${K('↓')}</td><td>「次」のキューを選ぶ</td></tr>
+          <tr class="grp"><td colspan="2">編集</td></tr>
+          <tr><td>${K(KEYNAMES.up)} ${K(KEYNAMES.down)}</td><td>選んだキューを上へ／下へ</td></tr>
+          <tr><td>${K(KEYNAMES.del)}</td><td>選んだキューを削除</td></tr>
+          <tr><td>${K(KEYNAMES.undo)}</td><td>取り消し</td></tr>
+          <tr><td>${K(KEYNAMES.redo)}</td><td>やり直し</td></tr>
+          <tr><td>${K('F')}</td><td>全画面のオン／オフ</td></tr>
+          <tr class="grp"><td colspan="2">出力ウィンドウ</td></tr>
+          <tr><td>${K('Space')} ${K('Esc')}</td><td>GO と STOP（操作画面と同じ）</td></tr>
+          <tr><td>${K('F')} かダブルクリック</td><td>全画面のオン／オフ</td></tr>
+        </table>`],
+      ['check', '本番の前に', `
+        <ul>
+          <li>ショーを開いて、赤い点の付いたキューがないか確かめます。エラーがあると、上に「◯個のキューにエラーがあります」と出ます。</li>
+          <li>本番と同じプロジェクターや画面で、全画面にして、カクつかないか見ます。</li>
+          <li>書き出して、控えのファイルを作っておきます。</li>
+          <li>パソコンが重そうなら、プレビューを<b>オフ</b>にして、ほかのアプリやタブを閉じます。</li>
+        </ul>`],
+      ['trouble', '困ったとき', `
+        <h3>出力が真っ黒</h3>
+        <p>GO を押したか、そのキューに赤い点が付いていないか、プレビューの下の行で出力ウィンドウがつながっているかを確かめてください。</p>
+        <h3>出力がカクつく</h3>
+        <p><b>出力の解像度</b>を下げる、プレビューを<b>オフ</b>にする、ほかのアプリやタブを閉じる、を試してください。</p>
+        <h3>「出力ウィンドウから応答がありません」</h3>
+        <p>出力ウィンドウを閉じて、もう一度<b>出力ウィンドウ</b>を押してください。</p>
+        <h3>「WebGL がシステムによってリセットされました」</h3>
+        <p>パソコンが画面描画の仕組みをリセットしました。アプリが自動で作り直しているので、何もしなくて大丈夫です。</p>`],
+    ],
+  }),
+};
+
+function startHelp() {
+  document.body.classList.add('help-mode');
+  const root = $('#help'); root.hidden = false;
+  function render() {
+    document.documentElement.lang = LANG; document.title = T('help.title');
+    const h = HELP[LANG]();
+    root.innerHTML = `
+      <header class="h-top"><div class="logo">GLSL <b>CUE</b> LIST</div><span class="sub">HELP</span><span class="grow"></span>
+        <div class="lang" role="group" aria-label="Language"><button class="lang-btn${LANG === 'en' ? ' on' : ''}" data-lang="en">EN</button><button class="lang-btn${LANG === 'ja' ? ' on' : ''}" data-lang="ja">JPN</button></div></header>
+      <h1>${esc(T('help.title'))}</h1>
+      <p class="h-lead">${h.lead}</p>
+      <nav aria-label="${esc(h.toc)}"><ol class="h-toc">${h.sections.map(([id, title]) => `<li><a href="#h-${id}">${esc(title)}</a></li>`).join('')}</ol></nav>
+      ${h.sections.map(([id, title, body], i) => `<section id="h-${id}"><h2><span class="h-n">${String(i + 1).padStart(2, '0')}</span>${esc(title)}</h2>${body}</section>`).join('')}`;
+  }
+  root.addEventListener('click', e => {
+    const b = e.target.closest('.lang-btn'); if (!b) return;
+    const y = scrollY; LANG = b.dataset.lang; render(); scrollTo(0, y);
+  });
+  // The control window tells us when its language changes.
+  listen(m => { if (m.role === 'control' && m.t === 'lang' && LANGS.includes(m.lang) && m.lang !== LANG) { LANG = m.lang; render(); } });
+  render();
+}
+
+if (IS_HELP) startHelp(); else if (IS_OUTPUT) startOutput(); else startControl();
 </script>
 </body>
 </html>
