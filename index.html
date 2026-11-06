@@ -32,7 +32,13 @@ kbd{font-size:.85em;border:1px solid var(--line2);border-bottom-width:2px;border
 ::-webkit-scrollbar-corner{background:transparent}
 
 /* ===== Layout ===== */
-.app{display:grid;grid-template-rows:52px minmax(0,1fr);height:100vh}
+.app{display:grid;grid-template-rows:52px auto minmax(0,1fr);height:100vh}
+.app>.top{grid-row:1}.app>.main{grid-row:3}
+/* Shown when the show is open in another tab too: this page is view-only. */
+.dup{grid-row:2;display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.dup p{margin:0;flex:1;min-width:0;font-size:13px;line-height:1.6;color:var(--text2)}
+.dup b{color:var(--warn);font-weight:600}
+.app.view-only .main,.app.view-only .top [inert]{opacity:.5}
 .top{display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line);min-width:0}
 .logo{white-space:nowrap;user-select:none;font-family:var(--mono);font-weight:700;font-size:14px;letter-spacing:.14em}
 .logo b{color:var(--accent)}
@@ -218,6 +224,11 @@ body.idle .out-hint{opacity:0}
     <button class="icbtn" id="bFull"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path class="fs-in" d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/><path class="fs-out" d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg></button>
   </header>
 
+  <div class="dup" id="dupBar" role="status" hidden>
+    <p><b data-i18n="dup.head"></b> <span data-i18n="dup.body"></span></p>
+    <button class="btn" id="bTakeOver" data-i18n="dup.take"></button>
+  </div>
+
   <main class="main">
     <section class="list-area">
       <div class="transport">
@@ -327,40 +338,43 @@ let LANG = (() => {
 })();
 const UI = {
   en: {
-    'show.name': 'Show name', untitled: 'Untitled show', 'demo.name': 'Demo show',
-    'btn.new': 'New show', 'btn.import': 'Import…', 'btn.export': 'Export', 'btn.output': 'Output window',
+    'show.name': 'Show Name', untitled: 'Untitled Show', 'demo.name': 'Demo Show',
+    'btn.new': 'New Show', 'btn.import': 'Import…', 'btn.export': 'Export', 'btn.output': 'Output Window',
     'go.title': 'Play the next cue (Space)', 'stop.title': 'Fade to black (Esc). Press twice to cut to black.',
-    now: 'Now', next: 'Next', end: 'End of the list', black: 'Black',
+    now: 'Now', next: 'Next', end: 'End of the List', black: 'Black',
     'col.name': 'Name', 'col.trans': 'Transition',
     cut: 'Cut', fade: 'Fade', fadeS: s => `Fade ${s}s`,
-    'add.cue': 'New cue', 'add.file': 'Load shader files…', 'add.examples': 'Add examples',
-    empty: 'No cues yet.<br>Add a <b>New cue</b>, <b>load shader files</b>, or drop <code>.glsl</code> / <code>.frag</code> files here.',
-    keys: () => `<kbd>Space</kbd> GO · <kbd>Esc</kbd> STOP · <kbd>↑</kbd><kbd>↓</kbd> choose next<span class="keys-more"> · <kbd>F</kbd> fullscreen · <kbd>${MOD}Z</kbd> undo</span>`,
-    'fs.on': 'Fullscreen (F)', 'fs.off': 'Exit fullscreen (F)',
-    'btn.help': 'Help', 'help.title': 'GLSL Cue List — Help', 'grip.title': 'Drag to reorder',
-    'ft.show': 'GLSL Cue List show',
+    'add.cue': 'New Cue', 'add.file': 'Load Shader Files…', 'add.examples': 'Add Examples',
+    empty: 'No cues yet.<br>Press <b>New Cue</b> or <b>Load Shader Files…</b>, or drop <code>.glsl</code> / <code>.frag</code> files here.',
+    keys: () => `<kbd>Space</kbd> GO · <kbd>Esc</kbd> STOP · <kbd>↑</kbd><kbd>↓</kbd> Choose Next<span class="keys-more"> · <kbd>F</kbd> Fullscreen · <kbd>${MOD}Z</kbd> Undo</span>`,
+    'fs.on': 'Fullscreen (F)', 'fs.off': 'Exit Fullscreen (F)',
+    'dup.head': 'This show is also open in another tab or window.',
+    'dup.body': 'Only one page can run the show, so this page is view-only: GO, STOP and editing are off here.',
+    'dup.take': 'Run the Show Here', 'toast.takeOver': 'This page now runs the show.',
+    'btn.help': 'Help', 'help.title': 'GLSL Cue List — Help', 'grip.title': 'Drag to Reorder',
+    'ft.show': 'GLSL Cue List Show',
     'toast.exported': name => `Saved "${name}"`, 'toast.downloaded': name => `Saved "${name}" to your Downloads folder`,
     'toast.exportFail': 'Could not save the file. Try again, or choose another folder.',
     'toast.deleted': name => `Deleted "${name}" · ${MOD}Z to undo`,
     'toast.undo': l => `Undone: ${l}`, 'toast.redo': l => `Redone: ${l}`,
     'toast.noUndo': 'Nothing to undo', 'toast.noRedo': 'Nothing to redo',
-    'u.of': (l, n) => `${l} (${n})`, 'u.add': 'Add cues', 'u.del': 'Delete cue', 'u.move': 'Reorder cues', 'u.cueName': 'Rename cue',
-    'u.trans': 'Change transition', 'u.dur': 'Change fade time', 'u.code': 'Edit code', 'u.showName': 'Rename show',
-    'u.new': 'New show', 'u.import': 'Import show', 'u.scale': 'Change output resolution',
+    'u.of': (l, n) => `${l} (${n})`, 'u.add': 'Add Cues', 'u.del': 'Delete Cue', 'u.move': 'Reorder Cues', 'u.cueName': 'Rename Cue',
+    'u.trans': 'Change Transition', 'u.dur': 'Change Fade Time', 'u.code': 'Edit Code', 'u.showName': 'Rename Show',
+    'u.new': 'New Show', 'u.import': 'Import Show', 'u.scale': 'Change Output Resolution',
     errCount: n => n === 1 ? '1 cue has an error' : `${n} cues have errors`,
-    'pv.live': 'Live', 'pv.cue': 'Selected cue', 'pv.off': 'Off',
+    'pv.live': 'Live', 'pv.cue': 'Selected Cue', 'pv.off': 'Off',
     'pv.offNote': 'Preview is off (this saves GPU power for the output).',
-    res: 'Output resolution',
+    res: 'Output Resolution',
     'out.none': 'No output window. Open it, drag it to the projector or second screen, then double-click it for fullscreen.',
     'out.wait': 'Connecting to the output window…',
     'out.lost': 'The output window is not responding.',
     'out.hidden': 'The output window is hidden or minimized, so it may stop drawing. Keep it in front.',
     'out.ok': (fps, w, h, fs) => `Output: ${fps} fps · ${w}×${h}${fs ? ' · fullscreen' : ' · not fullscreen (double-click it)'}`,
-    'insp.none': 'Select a cue to edit it.', 'insp.name': 'Cue name', 'insp.trans': 'Transition', 'insp.sec': 'seconds',
-    'insp.code': 'Shader code (Shadertoy style: mainImage)', 'insp.ok': 'OK', 'insp.err': n => n === 1 ? '1 error' : `${n} errors`,
-    'insp.line': n => `Line ${n}`, 'insp.lastGood': 'The output keeps showing the last version that worked.', 'insp.noGL': 'Not checked (no WebGL2)',
-    'btn.up': 'Move up', 'btn.down': 'Move down', 'btn.dup': 'Duplicate', 'btn.del': 'Delete',
-    'new.name': 'New cue', copy: 'copy',
+    'insp.none': 'Select a cue to edit it.', 'insp.name': 'Cue Name', 'insp.trans': 'Transition', 'insp.sec': 'seconds',
+    'insp.code': 'Shader Code (Shadertoy Style: mainImage)', 'insp.ok': 'OK', 'insp.err': n => n === 1 ? '1 error' : `${n} errors`,
+    'insp.line': n => `Line ${n}`, 'insp.lastGood': 'The output keeps showing the last version that worked.', 'insp.noGL': 'Not Checked (No WebGL2)',
+    'btn.up': 'Move Up', 'btn.down': 'Move Down', 'btn.dup': 'Duplicate', 'btn.del': 'Delete',
+    'new.name': 'New Cue', copy: 'Copy',
     'confirm.new': 'Start a new, empty show?\nThe current show will be replaced. Export it first if you want to keep it.',
     'confirm.import': 'Replace the current show with the imported one?',
     drop: 'Drop shader files (.glsl / .frag) or a show file (.json)',
@@ -385,6 +399,9 @@ const UI = {
     empty: 'キューがまだありません。<br><b>新しいキュー</b>を作るか、<b>シェーダーを読み込む</b>か、<code>.glsl</code> / <code>.frag</code> ファイルをここにドロップしてください。',
     keys: () => `<kbd>Space</kbd> GO · <kbd>Esc</kbd> STOP · <kbd>↑</kbd><kbd>↓</kbd> 次を選ぶ<span class="keys-more"> · <kbd>F</kbd> 全画面 · <kbd>${MOD}Z</kbd> 取り消し</span>`,
     'fs.on': '全画面（F）', 'fs.off': '全画面を終わる（F）',
+    'dup.head': 'このショーは、別のタブかウィンドウでも開いています。',
+    'dup.body': 'ショーを動かせるのは1つのページだけなので、このページは見るだけです（GO・STOP・編集はできません）。',
+    'dup.take': 'こちらで操作する', 'toast.takeOver': 'このページで操作します。',
     'btn.help': 'ヘルプ', 'help.title': 'GLSL Cue List — ヘルプ', 'grip.title': 'ドラッグで並べ替え',
     'ft.show': 'GLSL Cue List のショー',
     'toast.exported': name => `「${name}」を保存しました`, 'toast.downloaded': name => `「${name}」をダウンロードフォルダに保存しました`,
@@ -863,6 +880,9 @@ const exportShow = s => ({ app: 'glsl-cue-list', version: 1, name: s.name, setti
 function startControl() {
   $('#control').hidden = false;
   const SHOW_KEY = 'glsl-cue-list:show', PV_KEY = 'glsl-cue-list:preview', PB_KEY = 'glsl-cue-list:playback';
+  const LIVE_KEY = 'glsl-cue-list:live', LOCK = 'glsl-cue-list:control';
+  // Only one control page runs the show (see "one page runs the show" below). Without Web Locks, every page does.
+  let active = !(navigator.locks && navigator.locks.request);
   let show = (() => { try { return normShow(JSON.parse(store.get(SHOW_KEY))); } catch (e) { return null; } })()
     || { name: T('demo.name'), scale: 1, cues: exampleCues() };
   let selId = show.cues.length ? show.cues[0].id : null;
@@ -927,11 +947,18 @@ function startControl() {
   let saveTimer = 0, saveWarned = false;
   function saveNow() {
     clearTimeout(saveTimer);
+    if (!active) return;
     if (!store.set(SHOW_KEY, JSON.stringify(exportShow(show))) && !saveWarned) { saveWarned = true; toast(T('toast.saveFail')); }
   }
-  const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 300); };
-  function savePlayback() { try { sessionStorage.setItem(PB_KEY, JSON.stringify({ layers, liveId, selId })); } catch (e) {} }
+  const save = () => { clearTimeout(saveTimer); if (active) saveTimer = setTimeout(saveNow, 300); };
+  function savePlayback() {
+    if (!active) return;
+    const pb = JSON.stringify({ layers, liveId, selId });
+    try { sessionStorage.setItem(PB_KEY, pb); } catch (e) {}
+    store.set(LIVE_KEY, pb); // for another page that takes over
+  }
   function sendSync() {
+    if (!active) return;
     post(outWin, { role: 'control', t: 'sync', cues: cueIds(), layers, scale: show.scale, lang: LANG });
   }
   let syncTimer = 0;
@@ -945,6 +972,7 @@ function startControl() {
 
   /* ----- GO / STOP ----- */
   function go() {
+    if (!active) return;
     const t = now(), i = selIndex(), cue = show.cues[i];
     if (!cue || t - lastGo < 200) return; // ignore an accidental double press
     lastGo = t;
@@ -958,6 +986,7 @@ function startControl() {
     renderList(); renderTransport(); renderInspector(); scrollToSel();
   }
   function stop() {
+    if (!active) return;
     const t = now();
     layers = visibleLayers(layers, t);
     const top = layers[layers.length - 1];
@@ -1211,6 +1240,7 @@ function startControl() {
   window.addEventListener('drop', e => {
     if (!hasFiles(e)) return;
     e.preventDefault(); dragDepth = 0; $('#drop').hidden = true;
+    if (!active) return;
     handleFiles([...e.dataTransfer.files]);
   });
 
@@ -1225,9 +1255,9 @@ function startControl() {
   listen((m, src) => {
     if (m.role !== 'output') return;
     if (src && (!outWin || outWin.closed)) outWin = src; // found again after this page was reloaded
-    if (m.t === 'hello') sendSync();
+    if (m.t === 'hello') sendSync(); // does nothing on a view-only page
     else if (m.t === 'beat') { outBeat = { ...m, at: Date.now() }; updateOutStatus(); }
-    else if (m.t === 'key') { if (m.k === 'go') go(); else if (m.k === 'stop') stop(); }
+    else if (m.t === 'key' && active) { if (m.k === 'go') go(); else if (m.k === 'stop') stop(); }
   });
   function updateOutStatus() {
     const b = outBeat, fresh = b && Date.now() - b.at < 3000, open = outWin && !outWin.closed;
@@ -1266,6 +1296,7 @@ function startControl() {
   /* ----- keyboard ----- */
   const isTyping = el => el && (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || (el.tagName === 'INPUT' && !['button', 'checkbox', 'radio', 'range'].includes(el.type)));
   window.addEventListener('keydown', e => {
+    if (!active) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
@@ -1341,12 +1372,63 @@ function startControl() {
   document.addEventListener('fullscreenchange', renderFs);
   renderFs();
 
+  /* ----- one page runs the show ----- */
+  // Two control pages would both drive the output (it would flip between them) and overwrite each
+  // other's saves. A Web Lock picks one: the others are view-only and follow it, and take over when
+  // it closes or when "Run the show here" is pressed.
+  function loadFromStore() {
+    try { const s = normShow(JSON.parse(store.get(SHOW_KEY))); if (s) show = s; } catch (e) {}
+    try {
+      const lv = JSON.parse(store.get(LIVE_KEY));
+      if (lv && Array.isArray(lv.layers)) { layers = lv.layers; liveId = lv.liveId ?? null; selId = lv.selId ?? null; }
+    } catch (e) {}
+    if (!cueById(selId)) selId = null;
+    compileAll(); renderAll();
+  }
+  function setActive(on, wasViewOnly) {
+    active = on;
+    $('#control').classList.toggle('view-only', !on);
+    $('#dupBar').hidden = on;
+    // inert: nothing in the list or editor can be clicked or focused while view-only
+    for (const el of [$('.main'), $('#showName'), $('#bNew'), $('#bImport'), $('#bExport'), $('#bOutput')]) el.inert = !on;
+    if (on) {
+      if (wasViewOnly) { loadFromStore(); undoStack = []; redoStack = []; }
+      saveNow(); sendSync(); savePlayback(); // so a view-only page sees this exact show
+    } else {
+      clearTimeout(saveTimer); clearTimeout(syncTimer); clearTimeout(codeTimer);
+      if (isTyping(document.activeElement)) document.activeElement.blur();
+    }
+  }
+  function holdLock(lock) {
+    if (!lock) return null;
+    // Only a page that was view-only picks up the other page's show and playback.
+    const wasViewOnly = $('#control').classList.contains('view-only');
+    setActive(true, wasViewOnly);
+    if (wasViewOnly) toast(T('toast.takeOver'));
+    return new Promise(() => {}); // held until this page closes, or another page takes over
+  }
+  function waitForLock() {
+    navigator.locks.request(LOCK, holdLock).catch(lostLock);
+  }
+  function lostLock() { setActive(false); waitForLock(); }
+  if (!active) {
+    navigator.locks.request(LOCK, { ifAvailable: true }, lock => {
+      if (lock) return holdLock(lock);
+      setActive(false); waitForLock(); return null;
+    }).catch(lostLock);
+  }
+  $('#bTakeOver').addEventListener('click', () => {
+    navigator.locks.request(LOCK, { steal: true }, holdLock).catch(lostLock);
+  });
+  // A view-only page follows what the running page saves.
+  window.addEventListener('storage', e => { if (!active && (e.key === SHOW_KEY || e.key === LIVE_KEY)) loadFromStore(); });
+
   /* ----- start ----- */
   if (!R) toast(T('toast.noGL'));
   compileAll(); // compile every cue now, before the show starts
   renderAll(); updateOutStatus();
   // For tests in the browser console: GCL.errors()
-  window.GCL = { go, stop, undo, redo, show: () => show, layers: () => layers, errors: () => show.cues.map(c => [c.name, errOf(c.id)]) };
+  window.GCL = { go, stop, undo, redo, active: () => active, show: () => show, layers: () => layers, errors: () => show.cues.map(c => [c.name, errOf(c.id)]) };
 }
 
 /* =========================================================
@@ -1413,10 +1495,10 @@ const HELP = {
     lead: 'Line up GLSL shaders as cues and play them one after another with <b>GO</b>, like a cue list in a theater. You work in the <b>control window</b>; the <b>output window</b> goes to the projector or second screen.',
     toc: 'Contents',
     sections: [
-      ['start', 'Getting started', `
+      ['start', 'Getting Started', `
         <ol>
-          <li>Add cues: <b>New cue</b>, <b>Load shader files…</b>, or drop <code>.glsl</code> / <code>.frag</code> files onto the window. <b>Add examples</b> adds four demo cues.</li>
-          <li>Click <b>Output window</b>. A second window opens.</li>
+          <li>Add cues: <b>New Cue</b>, <b>Load Shader Files…</b>, or drop <code>.glsl</code> / <code>.frag</code> files onto the window. <b>Add Examples</b> adds four demo cues.</li>
+          <li>Click <b>Output Window</b>. A second window opens.</li>
           <li>Drag it to the projector or second screen, then double-click it (or press ${K('F')}) for fullscreen.</li>
           <li>Back in the control window, press ${K('Space')} (GO) to play the next cue, and ${K('Esc')} (STOP) to fade to black.</li>
         </ol>`],
@@ -1430,7 +1512,7 @@ const HELP = {
           <li><b>Duplicate</b>: the copy button in the editor.</li>
           <li><b>Delete</b>: the trash button or ${K(KEYNAMES.del)}. There is no confirmation; ${K(KEYNAMES.undo)} brings the cue back.</li>
         </ul>`],
-      ['code', 'Writing shaders', `
+      ['code', 'Writing Shaders', `
         <ul>
           <li>Use the Shadertoy style: write <code>void mainImage(out vec4 fragColor, in vec2 fragCoord)</code>. What you wrote in ZERO to ONE works as it is.</li>
           <li>You can use <code>iTime</code> (seconds since this cue's GO), <code>iResolution</code> (output size in pixels), <code>iFrame</code> and <code>iTimeDelta</code>. <code>iMouse</code> is always 0, because there is no mouse during a show.</li>
@@ -1438,7 +1520,7 @@ const HELP = {
           <li>If a cue that worked before gets an error, the last working version keeps playing until you fix it.</li>
           <li>${K('Tab')} indents, ${K('Shift')} + ${K('Tab')} removes the indent.</li>
         </ul>`],
-      ['play', 'Playing the show', `
+      ['play', 'Playing the Show', `
         <ul>
           <li><b>GO</b> (${K('Space')}) plays the NEXT cue and moves NEXT down one row. Two presses within 0.2 seconds count as one.</li>
           <li><b>STOP</b> (${K('Esc')}) fades to black over 1 second. Press it again during that fade to cut to black at once.</li>
@@ -1447,18 +1529,19 @@ const HELP = {
           <li>Every cue is prepared when the show opens, so GO never waits.</li>
           <li>If you reload the control window by mistake, the output keeps showing the same picture.</li>
         </ul>`],
-      ['output', 'Output window', `
+      ['output', 'Output Window', `
         <ul>
           <li>The line under the preview shows the output's frames per second, its size, and whether it is fullscreen.</li>
           <li>Keep the output window visible. When it is minimized or hidden behind another window, the browser stops drawing it, and the control window warns you.</li>
           <li>The mouse pointer hides itself after a few seconds.</li>
           <li>If the window does not open, allow pop-ups for this page.</li>
+          <li>Open the show in only one tab. If it is open in two, only one of them runs the show; the other is view-only and says so at the top. Press <b>Run the Show Here</b> to switch. When the running page is closed, the other one takes over by itself.</li>
         </ul>`],
-      ['preview', 'Preview and output resolution', `
+      ['preview', 'Preview and Output Resolution', `
         <ul>
-          <li><b>Live</b> shows what the output shows. <b>Selected cue</b> shows the cue you are editing. <b>Off</b> leaves more GPU power for the output.</li>
+          <li><b>Live</b> shows what the output shows. <b>Selected Cue</b> shows the cue you are editing. <b>Off</b> leaves more GPU power for the output.</li>
           <li>The preview is drawn small, at about 30 frames per second, so the output gets the GPU first.</li>
-          <li><b>Output resolution</b>: 100%, 75% or 50%. Lower it if the output stutters.</li>
+          <li><b>Output Resolution</b>: 100%, 75% or 50%. Lower it if the output stutters.</li>
         </ul>`],
       ['save', 'Saving', `
         <ul>
@@ -1466,7 +1549,7 @@ const HELP = {
           <li><b>Export</b> saves the show as a <code>.json</code> file with all the shader code inside. In Chrome and Edge you choose where to save it; other browsers put it in the Downloads folder.</li>
           <li><b>Import…</b> opens a <code>.json</code> show (you can also drop one onto the window). It replaces the current show; ${K(KEYNAMES.undo)} brings the old one back.</li>
           <li>The browser's saved data can be cleared, so export a copy before a show.</li>
-          <li><b>New show</b> starts with an empty list.</li>
+          <li><b>New Show</b> starts with an empty list.</li>
         </ul>`],
       ['undo', 'Undo', `
         <ul>
@@ -1479,37 +1562,37 @@ const HELP = {
           <li>The button at the top right, or ${K('F')}, makes the control window fullscreen.</li>
           <li>In fullscreen ${K('Esc')} still means STOP. To leave fullscreen, press ${K('F')} or hold ${K('Esc')}.</li>
         </ul>`],
-      ['keys', 'Keyboard shortcuts', `
+      ['keys', 'Keyboard Shortcuts', `
         <table class="h-keys">
           <tr class="grp"><td colspan="2">Show</td></tr>
-          <tr><td>${K('Space')}</td><td>GO: play the NEXT cue</td></tr>
-          <tr><td>${K('Esc')}</td><td>STOP: fade to black. Twice: cut to black</td></tr>
-          <tr><td>${K('↑')} ${K('↓')}</td><td>Choose the NEXT cue</td></tr>
+          <tr><td>${K('Space')}</td><td>GO: Play the NEXT Cue</td></tr>
+          <tr><td>${K('Esc')}</td><td>STOP: Fade to Black. Twice: Cut to Black</td></tr>
+          <tr><td>${K('↑')} ${K('↓')}</td><td>Choose the NEXT Cue</td></tr>
           <tr class="grp"><td colspan="2">Editing</td></tr>
-          <tr><td>${K(KEYNAMES.up)} ${K(KEYNAMES.down)}</td><td>Move the chosen cue up / down</td></tr>
-          <tr><td>${K(KEYNAMES.del)}</td><td>Delete the chosen cue</td></tr>
+          <tr><td>${K(KEYNAMES.up)} ${K(KEYNAMES.down)}</td><td>Move the Chosen Cue Up / Down</td></tr>
+          <tr><td>${K(KEYNAMES.del)}</td><td>Delete the Chosen Cue</td></tr>
           <tr><td>${K(KEYNAMES.undo)}</td><td>Undo</td></tr>
           <tr><td>${K(KEYNAMES.redo)}</td><td>Redo</td></tr>
-          <tr><td>${K('F')}</td><td>Fullscreen on / off</td></tr>
-          <tr class="grp"><td colspan="2">Output window</td></tr>
-          <tr><td>${K('Space')} ${K('Esc')}</td><td>GO and STOP, same as the control window</td></tr>
-          <tr><td>${K('F')} or double-click</td><td>Fullscreen on / off</td></tr>
+          <tr><td>${K('F')}</td><td>Fullscreen On / Off</td></tr>
+          <tr class="grp"><td colspan="2">Output Window</td></tr>
+          <tr><td>${K('Space')} ${K('Esc')}</td><td>GO and STOP, Same as the Control Window</td></tr>
+          <tr><td>${K('F')} or double-click</td><td>Fullscreen On / Off</td></tr>
         </table>`],
-      ['check', 'Before the show', `
+      ['check', 'Before the Show', `
         <ul>
           <li>Open the show and check that no cue has a red dot. The top bar says how many cues have errors.</li>
           <li>Try it on the real projector or screen, in fullscreen, and watch for stutter.</li>
           <li>Export a backup copy.</li>
           <li>If the computer struggles, turn the preview <b>Off</b> and close other apps and tabs.</li>
         </ul>`],
-      ['trouble', 'When something goes wrong', `
-        <h3>The output is black</h3>
+      ['trouble', 'When Something Goes Wrong', `
+        <h3>The Output Is Black</h3>
         <p>Check that GO has been pressed, that the cue has no red dot, and that the line under the preview shows the output as connected.</p>
-        <h3>The output stutters</h3>
-        <p>Lower <b>Output resolution</b>, turn the preview <b>Off</b>, and close other apps and tabs.</p>
-        <h3>"No response from the output window"</h3>
-        <p>Close the output window and click <b>Output window</b> again.</p>
-        <h3>"WebGL was reset by the system"</h3>
+        <h3>The Output Stutters</h3>
+        <p>Lower <b>Output Resolution</b>, turn the preview <b>Off</b>, and close other apps and tabs.</p>
+        <h3>“The output window is not responding.”</h3>
+        <p>Close the output window and click <b>Output Window</b> again.</p>
+        <h3>“WebGL was reset by the system.”</h3>
         <p>The computer reset its graphics. The app has already rebuilt everything; you don't need to do anything.</p>`],
     ],
   }),
@@ -1557,6 +1640,7 @@ const HELP = {
           <li>出力ウィンドウは見える状態にしておきます。しまったり、ほかのウィンドウの裏に回ったりすると、ブラウザが描くのを止めてしまいます。そのときは操作画面に注意が出ます。</li>
           <li>マウスの矢印は、数秒動かさないと消えます。</li>
           <li>ウィンドウが開かないときは、このページのポップアップを許可してください。</li>
+          <li>ショーは1つのタブだけで開きます。2つ開くと、ショーを動かせるのは片方だけになり、もう片方は上に注意が出て見るだけになります。<b>こちらで操作する</b>を押すと入れ替わります。動かしていたページを閉じると、残ったページが自動で引き継ぎます。</li>
         </ul>`],
       ['preview', 'プレビューと出力の解像度', `
         <ul>
