@@ -114,6 +114,10 @@ kbd{font-size:.85em;border:1px solid var(--line2);border-bottom-width:2px;border
 .stop:hover{border-color:var(--err);color:var(--err)}
 .np{display:grid;gap:2px;min-width:0;flex:1;padding-left:4px}
 .np-row{display:flex;gap:10px;align-items:baseline;min-width:0}
+/* A small picture of each cue, drawn 2 seconds into it. */
+.thumb{flex:none;width:48px;height:27px;border-radius:3px;background:#000 center/cover no-repeat;box-shadow:inset 0 0 0 1px var(--line2)}
+.thumb.sm{width:40px;height:22px;align-self:center}
+.thumb.none{visibility:hidden}
 .np-k{font:11px var(--mono);letter-spacing:.12em;color:var(--muted);width:44px;flex-shrink:0;text-transform:uppercase}
 .np-v{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2)}
 /* The NEXT cue's memo: big enough to read during the show, at most two lines. */
@@ -122,7 +126,7 @@ kbd{font-size:.85em;border:1px solid var(--line2);border-bottom-width:2px;border
 .np-memo.no-memo{visibility:hidden}
 .np-row.np-memo{align-items:flex-start}
 .np-memo .np-k{padding-top:4px}
-.np-memo .np-v{flex:1;min-width:0}
+.np-memo .np-v{flex:1;min-width:0;margin-left:50px}
 .np-v.live{color:var(--accent)}
 .np-v .n{font-family:var(--mono);font-size:13px;color:var(--muted);margin-right:8px}
 .np-v .np-pg{font-size:13px;color:var(--muted);margin-right:8px}
@@ -146,7 +150,8 @@ kbd{font-size:.85em;border:1px solid var(--line2);border-bottom-width:2px;border
 .c-state{font:11px var(--mono);color:var(--accent);letter-spacing:.08em}
 .c-state .nx{display:inline-block;padding:0 5px;border:1px solid var(--line2);border-radius:4px;color:var(--text2);font-size:10px}
 .c-num{font:12.5px var(--mono);color:var(--muted)}
-.c-name{display:flex;align-items:baseline;gap:14px;min-width:0;white-space:nowrap}
+.c-name{display:flex;align-items:center;gap:14px;min-width:0;white-space:nowrap}
+.c-name .thumb{margin-right:-2px}
 .c-name .nm{flex:0 1 auto;max-width:70%;overflow:hidden;text-overflow:ellipsis}
 /* The memo uses the space a short name leaves free; no extra column. */
 .c-memo{flex:1 1 0;min-width:40px;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;color:var(--muted)}
@@ -276,8 +281,8 @@ body.idle .out-hint{opacity:0}
         <button class="go" id="bGo" data-i18n-title="go.title">GO</button>
         <button class="stop" id="bStop" data-i18n-title="stop.title">STOP</button>
         <div class="np">
-          <div class="np-row"><span class="np-k" data-i18n="now"></span><span class="np-v" id="npNow"></span></div>
-          <div class="np-row"><span class="np-k" data-i18n="next"></span><span class="np-v" id="npNext"></span></div>
+          <div class="np-row"><span class="np-k" data-i18n="now"></span><span class="thumb sm none" id="npNowThumb"></span><span class="np-v" id="npNow"></span></div>
+          <div class="np-row"><span class="np-k" data-i18n="next"></span><span class="thumb sm none" id="npNextThumb"></span><span class="np-v" id="npNext"></span></div>
           <div class="np-row np-memo no-memo" id="npMemoRow"><span class="np-k" data-i18n="memo"></span><span class="np-v" id="npMemo"></span></div>
           <button class="err-badge" id="errBadge" hidden></button>
         </div>
@@ -778,6 +783,17 @@ function createRenderer(canvas, hooks = {}) {
     gl.disable(gl.BLEND);
     for (const k of frames.keys()) if (!seen.has(k)) frames.delete(k);
   }
+  // Thumbnails: draw one cue small, at time t, into the corner of this canvas and copy it to `out` (a 2D canvas).
+  // Call it right before render() in the same frame: render() then paints over it, so it never shows on screen.
+  function snapshot(id, out, t) {
+    if (lost) return false;
+    const w = out.width, h = out.height, ent = progs.get(id);
+    if (canvas.width < w || canvas.height < h) { canvas.width = Math.max(canvas.width, w); canvas.height = Math.max(canvas.height, h); }
+    gl.disable(gl.BLEND);
+    E.draw((ent && ent.info) || black, 0, 0, w, h, t, [0, 0, 0, 0], Math.round(t * 60), 1 / 60);
+    out.getContext('2d').drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h);
+    return true;
+  }
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; if (hooks.lost) hooks.lost(); });
   canvas.addEventListener('webglcontextrestored', () => {
     lost = false; progs.clear(); frames.clear(); setup();
@@ -785,7 +801,7 @@ function createRenderer(canvas, hooks = {}) {
     if (hooks.restored) hooks.restored();
   });
   return {
-    sync, render,
+    sync, render, snapshot,
     errorOf: id => { const e = progs.get(id); return e ? e.error : null; },
     hasProgram: id => { const e = progs.get(id); return !!(e && e.info); },
   };
@@ -1012,7 +1028,25 @@ function startControl() {
   }
   fixState();
   const cueIds = () => allCues().map(c => ({ id: c.id, code: c.code }));
-  const compileAll = () => { if (R) R.sync(cueIds(), layers.map(l => l.id)); };
+  /* ----- thumbnails ----- */
+  // One small picture per shader code (cues with the same code share it), made in the preview loop,
+  // one per frame. Kept only in memory: they are rebuilt when the show opens.
+  const THUMB_T = 2; // seconds into the cue
+  const thumbByCode = new Map(); // code -> data URL
+  let thumbQueue = [];           // cue ids whose code has no picture yet
+  const thumbCv = document.createElement('canvas'); thumbCv.width = 128; thumbCv.height = 72;
+  const thumbStyle = c => { const u = c && thumbByCode.get(c.code); return u ? `background-image:url(${u})` : ''; };
+  function queueThumbs() {
+    const seen = new Set();
+    thumbQueue = allCues().filter(c => !thumbByCode.has(c.code) && !seen.has(c.code) && seen.add(c.code)).map(c => c.id);
+  }
+  function makeThumb() {
+    const c = cueById(thumbQueue.shift());
+    if (!c || thumbByCode.has(c.code) || !R.snapshot(c.id, thumbCv, THUMB_T)) return;
+    thumbByCode.set(c.code, thumbCv.toDataURL('image/jpeg', 0.85));
+    for (const d of allCues()) if (d.code === c.code) $$(`[data-thumb="${d.id}"]`).forEach(el => { el.style.cssText = thumbStyle(d); });
+  }
+  const compileAll = () => { if (R) { R.sync(cueIds(), layers.map(l => l.id)); queueThumbs(); } };
   const errOf = id => R ? R.errorOf(id) : null;
   const selIndex = () => list().findIndex(c => c.id === selId);
   const cueById = id => { for (const pg of show.pages) { const c = pg.cues.find(x => x.id === id); if (c) return c; } return null; };
@@ -1140,7 +1174,7 @@ function startControl() {
       const err = errOf(c.id), live = c.id === liveId, sel = c.id === selId;
       const cls = ['cue', sel && 'sel', live && 'live'].filter(Boolean).join(' ');
       const state = live ? '▶' : sel ? `<span class="nx">${esc(T('next').toUpperCase())}</span>` : '';
-      return `<div class="${cls}" data-id="${c.id}" draggable="true"><span class="c-grip" title="${esc(T('grip.title'))}">${GRIP}</span><span class="c-state">${state}</span><span class="c-num">${i + 1}</span><span class="c-name"><span class="nm">${esc(c.name) || `<span style="color:var(--faint)">${esc(T('untitled'))}</span>`}</span>${c.memo && c.memo.trim() ? `<span class="c-memo">${esc(c.memo.trim().split('\n')[0])}</span>` : ''}</span><span class="c-trans">${c.trans === 'fade' ? esc(T('fadeS', fmtSec(c.dur))) : esc(T('cut'))}</span><span>${err ? '<span class="dot err"></span>' : ''}</span></div>`;
+      return `<div class="${cls}" data-id="${c.id}" draggable="true"><span class="c-grip" title="${esc(T('grip.title'))}">${GRIP}</span><span class="c-state">${state}</span><span class="c-num">${i + 1}</span><span class="c-name"><span class="thumb" data-thumb="${c.id}" style="${thumbStyle(c)}"></span><span class="nm">${esc(c.name) || `<span style="color:var(--faint)">${esc(T('untitled'))}</span>`}</span>${c.memo && c.memo.trim() ? `<span class="c-memo">${esc(c.memo.trim().split('\n')[0])}</span>` : ''}</span><span class="c-trans">${c.trans === 'fade' ? esc(T('fadeS', fmtSec(c.dur))) : esc(T('cut'))}</span><span>${err ? '<span class="dot err"></span>' : ''}</span></div>`;
     }).join('');
     $('#empty').hidden = list().length > 0;
   }
@@ -1151,9 +1185,15 @@ function startControl() {
     nowEl.innerHTML = lc ? (lp !== page() ? `<span class="np-pg">${esc(pageLabel(lp))} ›</span>` : '') + cueLabel(lc, lp.cues.indexOf(lc))
       : (layers.length ? esc(T('black')) : '—');
     nowEl.classList.toggle('live', !!lc);
+    const setThumb = (el, c, black) => {
+      el.classList.toggle('none', !c && !black);
+      if (c) { el.dataset.thumb = c.id; el.style.cssText = thumbStyle(c); } else { delete el.dataset.thumb; el.style.cssText = ''; }
+    };
+    setThumb($('#npNowThumb'), lc, layers.length > 0);
     const last = show.pages.indexOf(page()) === show.pages.length - 1;
     nextEl.innerHTML = si >= 0 ? cueLabel(list()[si], si) : (list().length ? esc(T(last ? 'end' : 'endPage')) : '—');
     $('#bGo').disabled = si < 0;
+    setThumb($('#npNextThumb'), si >= 0 ? list()[si] : null, false);
     const memo = si >= 0 ? (list()[si].memo || '').trim() : '';
     $('#npMemoRow').classList.toggle('no-memo', !memo); $('#npMemo').textContent = memo;
     const bad = allCues().filter(c => errOf(c.id));
@@ -1537,7 +1577,13 @@ function startControl() {
   let tick = 0;
   (function loop() {
     requestAnimationFrame(loop);
-    if (!R || pvMode === 'off' || (tick++ & 1)) return; // about 30 fps, small: the output gets the GPU first
+    if (!R) return;
+    const pvFrame = pvMode !== 'off' && !(tick++ & 1); // about 30 fps, small: the output gets the GPU first
+    if (thumbQueue.length && (pvFrame || pvMode === 'off')) {
+      makeThumb(); // just before the preview is drawn over it
+      if (pvMode === 'off') R.render([], now()); // nothing else will paint over it
+    }
+    if (!pvFrame) return;
     const t = now();
     if (pvMode === 'live') R.render(layers, t, 1, 560);
     else {
@@ -1681,7 +1727,7 @@ function startControl() {
   compileAll(); // compile every cue now, before the show starts
   renderAll(); updateOutStatus();
   // For tests in the browser console: GCL.errors()
-  window.GCL = { go, stop, undo, redo, active: () => active, show: () => show, layers: () => layers, pages: () => show.pages, page: () => pageId, errors: () => allCues().map(c => [c.name, errOf(c.id)]) };
+  window.GCL = { go, stop, undo, redo, active: () => active, show: () => show, layers: () => layers, pages: () => show.pages, page: () => pageId, thumbs: () => thumbByCode.size, thumbQueue: () => thumbQueue.length, errors: () => allCues().map(c => [c.name, errOf(c.id)]) };
 }
 
 /* =========================================================
@@ -1759,6 +1805,7 @@ const HELP = {
         <ul>
           <li>The cue list shows the cues of the page you are on, and plays from top to bottom. The row marked <b>NEXT</b> is what GO plays next. <b>▶</b> marks the cue on screen now.</li>
           <li>Click a cue to make it NEXT and edit it on the right. ${K('↑')} ${K('↓')} also choose.</li>
+          <li>Each cue shows a small picture of itself, taken 2 seconds into the cue. The pictures are also shown next to <b>Now</b> and <b>Next</b>.</li>
           <li><b>Name</b>: type it in the editor, or double-click a row.</li>
           <li><b>Memo</b>: a note for the operator, like "GO after the line 'Goodbye'". The memo of the NEXT cue is shown in large text under <b>Next</b> at the top, and the list shows its first line after the name.</li>
           <li><b>Transition</b>: <b>Cut</b> switches at once. <b>Fade</b> crossfades from the picture before it, over the seconds you set (0–60).</li>
@@ -1876,6 +1923,7 @@ const HELP = {
         <ul>
           <li>キューリストには、いま開いているページのキューが並び、上から順に再生されます。<b>次</b>の印が付いた行が、次に GO で流れるキューです。<b>▶</b> は、いま画面に出ているキューです。</li>
           <li>キューをクリックすると「次」になり、右側で編集できます。${K('↑')} ${K('↓')} でも選べます。</li>
+          <li>各キューには、そのキューの2秒目の様子が小さな絵で出ます。上の<b>再生中</b>と<b>次</b>の横にも出ます。</li>
           <li><b>名前</b>：右側の欄に入力するか、行をダブルクリックします。</li>
           <li><b>メモ</b>：「セリフ『さよなら』の後で GO」のような、操作する人へのメモです。「次」のキューのメモは、上の<b>次</b>の下に大きく出ます。リストでは、名前の後ろに1行目だけが出ます。</li>
           <li><b>切り替え</b>：<b>カット</b>はすぐに切り替わります。<b>フェード</b>は、前の映像から指定した秒数（0〜60秒）をかけて重なりながら切り替わります。</li>
