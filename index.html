@@ -1625,6 +1625,13 @@ function startControl() {
         scrollToSel(); return;
       }
     }
+    // ⌥↑ / ⌥↓ (Alt+↑ / Alt+↓): open the page before / after. Same as clicking it: NEXT becomes its first cue.
+    if (e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !isTyping(e.target)) {
+      e.preventDefault();
+      const np = show.pages[show.pages.indexOf(page()) + (e.key === 'ArrowDown' ? 1 : -1)];
+      if (np) { openPage(np.id); const row = prow.querySelector('.pg.sel'); if (row) row.scrollIntoView({ block: 'nearest' }); }
+      return;
+    }
     if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) go(); }
     else if (e.code === 'KeyF') { e.preventDefault(); toggleFs(); }
@@ -1788,6 +1795,7 @@ function startOutput() {
 const K = (...ks) => ks.map(k => `<kbd>${k}</kbd>`).join(' ');
 const KEYNAMES = {
   redo: IS_MAC ? '⇧⌘Z' : 'Ctrl+Shift+Z', undo: MOD + 'Z', del: MOD + 'Delete', up: MOD + '↑', down: MOD + '↓',
+  pgUp: (IS_MAC ? '⌥' : 'Alt+') + '↑', pgDown: (IS_MAC ? '⌥' : 'Alt+') + '↓',
 };
 const HELP = {
   en: () => ({
@@ -1817,6 +1825,7 @@ const HELP = {
         <ul>
           <li>Pages split a show into parts, like scenes or songs. The pages are listed on the left of the cue list.</li>
           <li>Click a page to go to it. Its first cue becomes NEXT. What is on the output does not change. Clicking the page you are already on does nothing, so NEXT stays where it is.</li>
+          <li>${K(KEYNAMES.pgUp)} / ${K(KEYNAMES.pgDown)} open the page before / after, the same as clicking it.</li>
           <li>The button on each page sets what happens after its last cue. <b>Next ▶</b>: NEXT moves on to the first cue of the next page, and the list shows that page. <b>End</b>: GO stops there until you choose a page or a cue. Click the button to switch.</li>
           <li>The page with the cue on screen now is marked in green. When that cue is on another page, its page name is shown before it in <b>Now</b>.</li>
           <li><b>New Page</b> adds an empty page after the one you are on. Double-click a page to rename it. Drag a page by its handle to reorder.</li>
@@ -1879,6 +1888,7 @@ const HELP = {
           <tr><td>${K('Space')}</td><td>GO: Play the NEXT Cue</td></tr>
           <tr><td>${K('Esc')}</td><td>STOP: Fade to Black. Twice: Cut to Black</td></tr>
           <tr><td>${K('↑')} ${K('↓')}</td><td>Choose the NEXT Cue</td></tr>
+          <tr><td>${K(KEYNAMES.pgUp)} ${K(KEYNAMES.pgDown)}</td><td>Open the Page Before / After</td></tr>
           <tr class="grp"><td colspan="2">Editing</td></tr>
           <tr><td>${K(KEYNAMES.up)} ${K(KEYNAMES.down)}</td><td>Move the Chosen Cue Up / Down</td></tr>
           <tr><td>${K(KEYNAMES.del)}</td><td>Delete the Chosen Cue</td></tr>
@@ -1935,6 +1945,7 @@ const HELP = {
         <ul>
           <li>ページは、ショーを場面や曲ごとに分けるためのものです。キューリストの左に、ページの一覧があります。</li>
           <li>ページをクリックすると、そのページに移り、1番目のキューが「次」になります。出力の映像は変わりません。いま開いているページをクリックしても何も起きないので、「次」は動きません。</li>
+          <li>${K(KEYNAMES.pgUp)} / ${K(KEYNAMES.pgDown)} で、前／後ろのページに移ります。クリックしたときと同じ動きです。</li>
           <li>各ページのボタンで、最後のキューのあとの動きを決めます。<b>次へ ▶</b>：「次」が次のページの1番目に進み、リストもそのページに変わります。<b>終わり</b>：ページやキューを選ぶまで、GO はそこで止まります。ボタンを押すと切り替わります。</li>
           <li>いま画面に出ているキューのページは、緑で示されます。そのキューが別のページにあるときは、<b>再生中</b>にページの名前も出ます。</li>
           <li><b>新しいページ</b>で、いま開いているページのすぐ後ろに空のページを足します。ページをダブルクリックすると名前を変えられます。左の点の部分をつかんでドラッグすると並べ替えられます。</li>
@@ -1997,6 +2008,7 @@ const HELP = {
           <tr><td>${K('Space')}</td><td>GO：「次」のキューを再生</td></tr>
           <tr><td>${K('Esc')}</td><td>STOP：暗転。2回押すとすぐ真っ暗</td></tr>
           <tr><td>${K('↑')} ${K('↓')}</td><td>「次」のキューを選ぶ</td></tr>
+          <tr><td>${K(KEYNAMES.pgUp)} ${K(KEYNAMES.pgDown)}</td><td>前／後ろのページに移る</td></tr>
           <tr class="grp"><td colspan="2">編集</td></tr>
           <tr><td>${K(KEYNAMES.up)} ${K(KEYNAMES.down)}</td><td>選んだキューを上へ／下へ</td></tr>
           <tr><td>${K(KEYNAMES.del)}</td><td>選んだキューを削除</td></tr>
