@@ -82,6 +82,27 @@ kbd{font-size:.85em;border:1px solid var(--line2);border-bottom-width:2px;border
 
 /* ===== Transport ===== */
 .list-area{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+.lists{flex:1;min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr)}
+.cue-col{display:flex;flex-direction:column;min-height:0;container:cuecol/inline-size}
+/* ----- Pages ----- */
+.pages{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+.cue-head.pg-head{display:flex;padding:0 12px}
+.pg-rows{flex:1;overflow:auto;min-height:0}
+.pg{display:grid;grid-template-columns:12px 20px minmax(0,1fr) 8px auto;align-items:center;gap:8px;height:42px;padding:0 10px 0 8px;border-bottom:1px solid var(--line);user-select:none;cursor:default}
+.pg:hover{background:var(--panel)}
+.pg.sel{background:var(--panel2);box-shadow:inset 3px 0 0 var(--text2)}
+.pg.live{box-shadow:inset 3px 0 0 var(--accent)}
+.pg.live .p-name{color:var(--accent)}
+.pg.dragging{opacity:.4}
+.pg.drop-before{box-shadow:inset 0 2px 0 var(--accent)}
+.pg.drop-after{box-shadow:inset 0 -2px 0 var(--accent)}
+.pg.drop-into{background:var(--accent-dim);box-shadow:inset 0 0 0 1px var(--accent-line)}
+.p-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-inp{height:28px;width:100%;min-width:0;padding:0 8px}
+.p-end{height:22px;padding:0 7px;border:1px solid var(--line2);border-radius:5px;font:11px var(--mono);color:var(--muted);white-space:nowrap}
+.p-end.next{color:var(--accent);border-color:var(--accent-line)}
+.p-end:hover{color:var(--text)}
+.pg-foot{gap:6px}
 .transport{display:flex;align-items:center;gap:14px;padding:16px;border-bottom:1px solid var(--line)}
 .go{width:136px;height:76px;flex-shrink:0;border-radius:10px;background:transparent;color:var(--accent);border:2px solid var(--accent);font:700 32px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.04em}
 .go:hover:not(:disabled){background:var(--accent-dim)}
@@ -97,13 +118,14 @@ kbd{font-size:.85em;border:1px solid var(--line2);border-bottom-width:2px;border
 .np-v{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2)}
 .np-v.live{color:var(--accent)}
 .np-v .n{font-family:var(--mono);font-size:13px;color:var(--muted);margin-right:8px}
+.np-v .np-pg{font-size:13px;color:var(--muted);margin-right:8px}
 .err-badge{justify-self:start;margin-top:4px;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--err);padding:1px 8px;border:1px solid rgba(255,107,107,.35);border-radius:6px;background:var(--err-dim)}
 
 /* ===== Cue list ===== */
 .cues{flex:1;overflow:auto;min-height:0}
 .cue-head,.cue{display:grid;grid-template-columns:12px 52px 32px minmax(0,1fr) 110px 18px;align-items:center;gap:8px;padding:0 16px 0 8px}
 .c-grip{display:grid;place-items:center;height:100%;color:var(--faint);cursor:grab}
-.cue:hover .c-grip{color:var(--muted)}
+.cue:hover .c-grip,.pg:hover .c-grip{color:var(--muted)}
 .cue .c-grip:hover{color:var(--text)}
 .cue-head{height:30px;font:11px var(--mono);letter-spacing:.1em;color:var(--muted);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1;text-transform:uppercase}
 .cue{height:42px;border-bottom:1px solid var(--line);user-select:none;cursor:default}
@@ -122,7 +144,9 @@ kbd{font-size:.85em;border:1px solid var(--line2);border-bottom-width:2px;border
 .empty{padding:28px 16px;color:var(--muted);font-size:13px;line-height:1.8}
 .list-foot{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px;border-top:1px solid var(--line);align-items:center}
 .keys{margin-left:auto;font-size:11.5px;color:var(--muted);white-space:nowrap}
-@media (max-width:1280px){.keys-more{display:none}}
+/* The key hints hide in steps when the cue column is too narrow for them (widths measured in both languages). */
+@container cuecol (max-width:839px){.keys-more{display:none}}
+@container cuecol (max-width:689px){.keys{display:none}}
 
 /* ===== Side: preview & inspector ===== */
 .side{display:flex;flex-direction:column;min-height:0;overflow:auto}
@@ -163,9 +187,12 @@ textarea.code:focus{border-color:var(--accent-line);outline:none}
 
 @media (max-width:900px){
   body{overflow:auto}
-  .app{height:auto;min-height:100vh}
+  .app{height:auto;min-height:100vh;grid-template-rows:auto auto auto} /* the top bar may wrap to two lines */
   .main{grid-template-columns:minmax(0,1fr)}
   .list-area{border-right:0;border-bottom:1px solid var(--line)}
+  .lists{grid-template-columns:minmax(0,1fr)}
+  .pages{border-right:0;border-bottom:1px solid var(--line)}
+  .pg-rows{max-height:30vh}
   .cues{max-height:50vh}
   .top{flex-wrap:wrap;height:auto;padding:8px 16px}
   .keys{display:none}
@@ -240,16 +267,30 @@ body.idle .out-hint{opacity:0}
           <button class="err-badge" id="errBadge" hidden></button>
         </div>
       </div>
-      <div class="cues" id="cues">
-        <div class="cue-head"><span></span><span></span><span>#</span><span data-i18n="col.name"></span><span data-i18n="col.trans"></span><span></span></div>
-        <div id="cueRows"></div>
-        <div class="empty" id="empty" hidden data-i18n-html="empty"></div>
-      </div>
-      <div class="list-foot">
-        <button class="btn" id="bAdd">+ <span data-i18n="add.cue"></span></button>
-        <button class="btn" id="bLoad" data-i18n="add.file"></button>
-        <button class="btn ghost" id="bExamples" data-i18n="add.examples"></button>
-        <span class="keys" data-i18n-html="keys"></span>
+      <div class="lists">
+        <div class="pages">
+          <div class="cue-head pg-head"><span data-i18n="pages"></span></div>
+          <div class="pg-rows" id="pageRows"></div>
+          <div class="list-foot pg-foot">
+            <button class="btn" id="bAddPage">+ <span data-i18n="add.page"></span></button>
+            <span class="grow"></span>
+            <button class="icbtn" id="pDup" data-i18n-title="page.dup"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="4.5" y="4.5" width="8" height="8" rx="1.5"/><path d="M9.5 4.5V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v5A1.5 1.5 0 0 0 3 9.5h1.5"/></svg></button>
+            <button class="icbtn danger" id="pDel" data-i18n-title="page.del"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 3.5h10M5.5 3.5V2h3v1.5M3.5 3.5l.6 8.5h5.8l.6-8.5"/></svg></button>
+          </div>
+        </div>
+        <div class="cue-col">
+          <div class="cues" id="cues">
+            <div class="cue-head"><span></span><span></span><span>#</span><span data-i18n="col.name"></span><span data-i18n="col.trans"></span><span></span></div>
+            <div id="cueRows"></div>
+            <div class="empty" id="empty" hidden data-i18n-html="empty"></div>
+          </div>
+          <div class="list-foot">
+            <button class="btn" id="bAdd">+ <span data-i18n="add.cue"></span></button>
+            <button class="btn" id="bLoad" data-i18n="add.file"></button>
+            <button class="btn ghost" id="bExamples" data-i18n="add.examples"></button>
+            <span class="keys" data-i18n-html="keys"></span>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -351,6 +392,16 @@ const UI = {
     'dup.head': 'This show is also open in another tab or window.',
     'dup.body': 'Only one page can run the show, so this page is view-only: GO, STOP and editing are off here.',
     'dup.take': 'Run the Show Here', 'toast.takeOver': 'This page now runs the show.',
+    pages: 'Pages', 'add.page': 'New Page', 'page.n': n => `Page ${n}`, untitledPage: 'Untitled Page',
+    'page.dup': 'Duplicate Page', 'page.del': 'Delete Page', 'page.renameT': 'Double-Click to Rename',
+    'end.next': 'Next ▶', 'end.stop': 'End', endPage: 'End of the Page',
+    'end.nextT': 'At the end of this page, NEXT moves on to the next page. Click to change.',
+    'end.stopT': 'At the end of this page, GO stops here. Click to change.',
+    'demo.p1': 'Opening', 'demo.p2': 'Finale',
+    'u.addPage': 'Add Page', 'u.delPage': 'Delete Page', 'u.dupPage': 'Duplicate Page', 'u.movePage': 'Reorder Pages',
+    'u.pageName': 'Rename Page', 'u.pageEnd': 'Change Page End', 'u.toPage': 'Move Cue to Another Page',
+    'toast.delPage': name => `Deleted the page "${name}" · ${MOD}Z to undo`,
+    'toast.toPage': (c, pg) => `Moved "${c}" to "${pg}"`,
     'btn.help': 'Help', 'help.title': 'GLSL Cue List — Help', 'grip.title': 'Drag to Reorder',
     'ft.show': 'GLSL Cue List Show',
     'toast.exported': name => `Saved "${name}"`, 'toast.downloaded': name => `Saved "${name}" to your Downloads folder`,
@@ -402,6 +453,16 @@ const UI = {
     'dup.head': 'このショーは、別のタブかウィンドウでも開いています。',
     'dup.body': 'ショーを動かせるのは1つのページだけなので、このページは見るだけです（GO・STOP・編集はできません）。',
     'dup.take': 'こちらで操作する', 'toast.takeOver': 'このページで操作します。',
+    pages: 'ページ', 'add.page': '新しいページ', 'page.n': n => `ページ ${n}`, untitledPage: '名前のないページ',
+    'page.dup': 'ページを複製', 'page.del': 'ページを削除', 'page.renameT': 'ダブルクリックで名前を変更',
+    'end.next': '次へ ▶', 'end.stop': '終わり', endPage: 'ページの最後です',
+    'end.nextT': 'このページの最後まで来たら、「次」が次のページへ進みます。クリックで切り替えます。',
+    'end.stopT': 'このページの最後まで来たら、GO はそこで止まります。クリックで切り替えます。',
+    'demo.p1': 'オープニング', 'demo.p2': 'フィナーレ',
+    'u.addPage': 'ページの追加', 'u.delPage': 'ページの削除', 'u.dupPage': 'ページの複製', 'u.movePage': 'ページの並べ替え',
+    'u.pageName': 'ページの名前の変更', 'u.pageEnd': 'ページの最後の動きの変更', 'u.toPage': 'キューを別のページへ移動',
+    'toast.delPage': name => `ページ「${name}」を削除しました · ${MOD}Z で元に戻せます`,
+    'toast.toPage': (c, pg) => `「${c}」を「${pg}」に移しました`,
     'btn.help': 'ヘルプ', 'help.title': 'GLSL Cue List — ヘルプ', 'grip.title': 'ドラッグで並べ替え',
     'ft.show': 'GLSL Cue List のショー',
     'toast.exported': name => `「${name}」を保存しました`, 'toast.downloaded': name => `「${name}」をダウンロードフォルダに保存しました`,
@@ -861,18 +922,32 @@ const exampleCues = () => EXAMPLES.map(x => ({ id: uid(), name: x.name, trans: x
 const SCALES = [1, 0.75, 0.5];
 function clampDur(v) { const n = parseFloat(v); return Number.isFinite(n) ? Math.round(Math.min(60, Math.max(0, n)) * 10) / 10 : 2; }
 const fmtSec = n => String(Math.round(n * 10) / 10);
-function normShow(o) {
-  if (!o || typeof o !== 'object' || !Array.isArray(o.cues)) return null;
-  const ids = new Set();
-  const cues = o.cues.filter(c => c && typeof c.code === 'string').map(c => {
-    let id = typeof c.id === 'string' && /^[a-z0-9]{1,40}$/.test(c.id) ? c.id : uid();
-    if (ids.has(id)) id = uid(); ids.add(id);
-    return { id, name: String(c.name ?? '').slice(0, 200), trans: c.trans === 'fade' ? 'fade' : 'cut', dur: clampDur(c.dur ?? 2), code: c.code };
-  });
-  const sc = +(o.settings && o.settings.scale);
-  return { name: String(o.name ?? '').slice(0, 120), scale: SCALES.includes(sc) ? sc : 1, cues };
+// A show is a list of pages; each page is a list of cues. end: what happens after the page's last cue.
+const newPage = (n, cues = []) => ({ id: uid(), name: T('page.n', n), end: 'next', cues });
+function demoShow() {
+  const cs = exampleCues();
+  return { name: T('demo.name'), scale: 1, pages: [{ ...newPage(1, cs.slice(0, 2)), name: T('demo.p1') }, { ...newPage(2, cs.slice(2)), name: T('demo.p2') }] };
 }
-const exportShow = s => ({ app: 'glsl-cue-list', version: 1, name: s.name, settings: { scale: s.scale }, cues: s.cues.map(c => ({ id: c.id, name: c.name, trans: c.trans, dur: c.dur, code: c.code })) });
+function normShow(o) {
+  if (!o || typeof o !== 'object') return null;
+  // Version 1 files had one list of cues: it becomes one page.
+  const raw = Array.isArray(o.pages) ? o.pages : Array.isArray(o.cues) ? [{ name: T('page.n', 1), cues: o.cues }] : null;
+  if (!raw) return null;
+  const ids = new Set();
+  const okId = v => { let id = typeof v === 'string' && /^[a-z0-9]{1,40}$/.test(v) ? v : uid(); if (ids.has(id)) id = uid(); ids.add(id); return id; };
+  const pages = raw.filter(pg => pg && typeof pg === 'object').map((pg, i) => ({
+    id: okId(pg.id), name: String(pg.name ?? T('page.n', i + 1)).slice(0, 120), end: pg.end === 'stop' ? 'stop' : 'next',
+    cues: (Array.isArray(pg.cues) ? pg.cues : []).filter(c => c && typeof c.code === 'string').map(c => (
+      { id: okId(c.id), name: String(c.name ?? '').slice(0, 200), trans: c.trans === 'fade' ? 'fade' : 'cut', dur: clampDur(c.dur ?? 2), code: c.code })),
+  }));
+  if (!pages.length) pages.push(newPage(1));
+  const sc = +(o.settings && o.settings.scale);
+  return { name: String(o.name ?? '').slice(0, 120), scale: SCALES.includes(sc) ? sc : 1, pages };
+}
+const exportShow = s => ({
+  app: 'glsl-cue-list', version: 2, name: s.name, settings: { scale: s.scale },
+  pages: s.pages.map(pg => ({ id: pg.id, name: pg.name, end: pg.end, cues: pg.cues.map(c => ({ id: c.id, name: c.name, trans: c.trans, dur: c.dur, code: c.code })) })),
+});
 
 /* =========================================================
    Control window
@@ -884,13 +959,14 @@ function startControl() {
   // Only one control page runs the show (see "one page runs the show" below). Without Web Locks, every page does.
   let active = !(navigator.locks && navigator.locks.request);
   let show = (() => { try { return normShow(JSON.parse(store.get(SHOW_KEY))); } catch (e) { return null; } })()
-    || { name: T('demo.name'), scale: 1, cues: exampleCues() };
-  let selId = show.cues.length ? show.cues[0].id : null;
+    || demoShow();
+  // pageId: the page in view. selId (NEXT) is always a cue of that page, or null.
+  let pageId = show.pages[0].id, selId = (show.pages[0].cues[0] || {}).id ?? null;
   let layers = [], liveId = null, lastGo = 0;
   // Survive an accidental reload in the middle of a show: the output keeps what it was showing.
   try {
     const pb = JSON.parse(sessionStorage.getItem(PB_KEY));
-    if (pb && Array.isArray(pb.layers)) { layers = pb.layers; liveId = pb.liveId ?? null; if (pb.selId !== undefined) selId = pb.selId; }
+    if (pb && Array.isArray(pb.layers)) { layers = pb.layers; liveId = pb.liveId ?? null; if (pb.selId !== undefined) selId = pb.selId; if (pb.pageId) pageId = pb.pageId; }
   } catch (e) {}
   let outWin = null, outBeat = null;
   let pvMode = ['live', 'cue', 'off'].includes(store.get(PV_KEY)) ? store.get(PV_KEY) : 'live', pvStart = now();
@@ -899,19 +975,33 @@ function startControl() {
     lost: () => {},
     restored: () => { toast(T('toast.ctx')); renderList(); renderErrors(); },
   });
-  const cueIds = () => show.cues.map(c => ({ id: c.id, code: c.code }));
+  const page = () => show.pages.find(pg => pg.id === pageId) || show.pages[0];
+  const list = () => page().cues; // the cues of the page in view
+  const allCues = () => show.pages.flatMap(pg => pg.cues);
+  const pageOf = id => show.pages.find(pg => pg.cues.some(c => c.id === id)) || null;
+  const pageLabel = pg => pg.name || T('untitledPage');
+  // Keep NEXT and the page in view in step.
+  function fixState() {
+    if (!show.pages.some(pg => pg.id === pageId)) pageId = show.pages[0].id;
+    const sp = selId ? pageOf(selId) : null;
+    if (sp) pageId = sp.id; else selId = null;
+  }
+  fixState();
+  const cueIds = () => allCues().map(c => ({ id: c.id, code: c.code }));
   const compileAll = () => { if (R) R.sync(cueIds(), layers.map(l => l.id)); };
   const errOf = id => R ? R.errorOf(id) : null;
-  const selIndex = () => show.cues.findIndex(c => c.id === selId);
-  const cueById = id => show.cues.find(c => c.id === id);
+  const selIndex = () => list().findIndex(c => c.id === selId);
+  const cueById = id => { for (const pg of show.pages) { const c = pg.cues.find(x => x.id === id); if (c) return c; } return null; };
 
   /* ----- undo / redo (edits only; GO and STOP are never undone) ----- */
   // A step is a copy of the show. Cue objects are copied, the code strings are shared, so steps are cheap.
   const UNDO_MAX = 200;
   let undoStack = [], redoStack = [], lastKind = null;
-  const snap = () => ({ name: show.name, scale: show.scale, cues: show.cues.map(c => ({ ...c })), selId });
-  const sameShow = (a, b) => a.name === b.name && a.scale === b.scale && a.cues.length === b.cues.length
-    && a.cues.every((c, i) => { const d = b.cues[i]; return c.id === d.id && c.name === d.name && c.trans === d.trans && c.dur === d.dur && c.code === d.code; });
+  const copyPages = ps => ps.map(pg => ({ ...pg, cues: pg.cues.map(c => ({ ...c })) }));
+  const snap = () => ({ name: show.name, scale: show.scale, pages: copyPages(show.pages), selId, pageId });
+  const sameCue = (c, d) => c.id === d.id && c.name === d.name && c.trans === d.trans && c.dur === d.dur && c.code === d.code;
+  const sameShow = (a, b) => a.name === b.name && a.scale === b.scale && a.pages.length === b.pages.length
+    && a.pages.every((pg, i) => { const q = b.pages[i]; return pg.id === q.id && pg.name === q.name && pg.end === q.end && pg.cues.length === q.cues.length && pg.cues.every((c, k) => sameCue(c, q.cues[k])); });
   const cueLbl = (key, c) => c ? T('u.of', T(key), c.name || T('untitled')) : T(key);
   // Call before changing the show. Typing in one field (same kind) is one step until the field loses focus.
   function checkpoint(kind, label) {
@@ -923,9 +1013,11 @@ function startControl() {
   }
   function restore(st) {
     if (isTyping(document.activeElement)) document.activeElement.blur(); // so every box shows the restored text
-    show = { name: st.name, scale: st.scale, cues: st.cues.map(c => ({ ...c })) };
+    show = { name: st.name, scale: st.scale, pages: copyPages(st.pages) };
     // Keep the standby cue when it still exists, so an undo never changes what GO plays next.
-    if (!cueById(selId)) selId = cueById(st.selId) ? st.selId : (show.cues[0] || {}).id ?? null;
+    if (!cueById(selId)) selId = cueById(st.selId) ? st.selId : null;
+    if (!show.pages.some(pg => pg.id === pageId)) pageId = st.pageId;
+    fixState();
     clearTimeout(codeTimer);
     saveNow(); savePlayback(); compileAll(); sendSync(); renderAll();
   }
@@ -953,7 +1045,7 @@ function startControl() {
   const save = () => { clearTimeout(saveTimer); if (active) saveTimer = setTimeout(saveNow, 300); };
   function savePlayback() {
     if (!active) return;
-    const pb = JSON.stringify({ layers, liveId, selId });
+    const pb = JSON.stringify({ layers, liveId, selId, pageId });
     try { sessionStorage.setItem(PB_KEY, pb); } catch (e) {}
     store.set(LIVE_KEY, pb); // for another page that takes over
   }
@@ -973,13 +1065,19 @@ function startControl() {
   /* ----- GO / STOP ----- */
   function go() {
     if (!active) return;
-    const t = now(), i = selIndex(), cue = show.cues[i];
+    const t = now(), i = selIndex(), cue = list()[i];
     if (!cue || t - lastGo < 200) return; // ignore an accidental double press
     lastGo = t;
     layers = visibleLayers(layers, t);
     layers.push({ key: uid(), id: cue.id, start: t, fadeDur: cue.trans === 'fade' ? cue.dur * 1000 : 0 });
     liveId = cue.id;
-    selId = show.cues[i + 1] ? show.cues[i + 1].id : null;
+    if (list()[i + 1]) selId = list()[i + 1].id;
+    else {
+      // The page's last cue: go on to the next page, or stop here.
+      const np = show.pages[show.pages.indexOf(page()) + 1];
+      if (page().end === 'next' && np) { pageId = np.id; selId = (np.cues[0] || {}).id ?? null; $('#cues').scrollTop = 0; }
+      else selId = null;
+    }
     pvStart = t;
     sendSync(); savePlayback();
     const b = $('#bGo'); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
@@ -1003,7 +1101,7 @@ function startControl() {
   /* ----- selection ----- */
   function select(id, opts = {}) {
     if (selId === id && !opts.force) return;
-    selId = id; pvStart = now(); savePlayback();
+    selId = id; fixState(); pvStart = now(); savePlayback();
     renderList(); renderTransport(); renderInspector();
     if (opts.scroll) scrollToSel();
   }
@@ -1013,29 +1111,33 @@ function startControl() {
   const GRIP = '<svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor"><circle cx="2" cy="3" r="1.1"/><circle cx="6" cy="3" r="1.1"/><circle cx="2" cy="7" r="1.1"/><circle cx="6" cy="7" r="1.1"/><circle cx="2" cy="11" r="1.1"/><circle cx="6" cy="11" r="1.1"/></svg>';
   const cueLabel = (c, i) => `<span class="n">${i + 1}</span>${esc(c.name || T('untitled'))}`;
   function renderList() {
-    $('#cueRows').innerHTML = show.cues.map((c, i) => {
+    renderPages();
+    $('#cueRows').innerHTML = list().map((c, i) => {
       const err = errOf(c.id), live = c.id === liveId, sel = c.id === selId;
       const cls = ['cue', sel && 'sel', live && 'live'].filter(Boolean).join(' ');
       const state = live ? '▶' : sel ? `<span class="nx">${esc(T('next').toUpperCase())}</span>` : '';
       return `<div class="${cls}" data-id="${c.id}" draggable="true"><span class="c-grip" title="${esc(T('grip.title'))}">${GRIP}</span><span class="c-state">${state}</span><span class="c-num">${i + 1}</span><span class="c-name">${esc(c.name) || `<span style="color:var(--faint)">${esc(T('untitled'))}</span>`}</span><span class="c-trans">${c.trans === 'fade' ? esc(T('fadeS', fmtSec(c.dur))) : esc(T('cut'))}</span><span>${err ? '<span class="dot err"></span>' : ''}</span></div>`;
     }).join('');
-    $('#empty').hidden = show.cues.length > 0;
+    $('#empty').hidden = list().length > 0;
   }
   function renderTransport() {
-    const li = show.cues.findIndex(c => c.id === liveId), si = selIndex();
+    const lc = cueById(liveId), lp = lc ? pageOf(liveId) : null, si = selIndex();
     const nowEl = $('#npNow'), nextEl = $('#npNext');
-    nowEl.innerHTML = li >= 0 ? cueLabel(show.cues[li], li) : (layers.length ? esc(T('black')) : '—');
-    nowEl.classList.toggle('live', li >= 0);
-    nextEl.innerHTML = si >= 0 ? cueLabel(show.cues[si], si) : (show.cues.length ? esc(T('end')) : '—');
+    // The cue on screen may be on another page than the one in view: then its page name comes first.
+    nowEl.innerHTML = lc ? (lp !== page() ? `<span class="np-pg">${esc(pageLabel(lp))} ›</span>` : '') + cueLabel(lc, lp.cues.indexOf(lc))
+      : (layers.length ? esc(T('black')) : '—');
+    nowEl.classList.toggle('live', !!lc);
+    const last = show.pages.indexOf(page()) === show.pages.length - 1;
+    nextEl.innerHTML = si >= 0 ? cueLabel(list()[si], si) : (list().length ? esc(T(last ? 'end' : 'endPage')) : '—');
     $('#bGo').disabled = si < 0;
-    const bad = show.cues.filter(c => errOf(c.id));
+    const bad = allCues().filter(c => errOf(c.id));
     const badge = $('#errBadge');
     badge.hidden = !bad.length;
     if (bad.length) { badge.innerHTML = `<span class="dot err"></span>${esc(T('errCount', bad.length))}`; badge.dataset.id = bad[0].id; }
   }
   let inspId = null;
   function renderInspector() {
-    const i = selIndex(), c = show.cues[i];
+    const i = selIndex(), c = list()[i];
     $('#inspNone').hidden = !!c; $('#inspBody').hidden = !c;
     if (!c) { inspId = null; return; }
     $('#iNum').textContent = i + 1;
@@ -1046,7 +1148,7 @@ function startControl() {
     if (code.value !== c.code) code.value = c.code;
     if (inspId !== c.id) { code.scrollTop = 0; code.scrollLeft = 0; }
     inspId = c.id;
-    $('#iUp').disabled = i === 0; $('#iDown').disabled = i === show.cues.length - 1;
+    $('#iUp').disabled = i === 0; $('#iDown').disabled = i === list().length - 1;
     renderErrors();
   }
   function renderErrors() {
@@ -1071,7 +1173,7 @@ function startControl() {
 
   /* ----- editing ----- */
   function changed(opts = {}) {
-    save();
+    save(); savePlayback();
     if (opts.code) { compileAll(); syncSoon(); }
     renderList(); renderTransport();
     if (opts.insp) renderInspector(); else if (opts.code) renderErrors();
@@ -1079,25 +1181,25 @@ function startControl() {
   function addCues(cues, after = selIndex()) {
     if (!cues.length) return;
     checkpoint(null, T('u.add'));
-    const at = after >= 0 ? after + 1 : show.cues.length;
-    show.cues.splice(at, 0, ...cues);
+    const L = list(), at = after >= 0 ? after + 1 : L.length;
+    L.splice(at, 0, ...cues);
     selId = cues[0].id; pvStart = now();
     changed({ code: true, insp: true }); scrollToSel();
   }
   function moveCue(id, to) {
-    const from = show.cues.findIndex(c => c.id === id);
+    const L = list(), from = L.findIndex(c => c.id === id);
     if (from < 0) return;
-    checkpoint(null, cueLbl('u.move', show.cues[from]));
-    const [c] = show.cues.splice(from, 1);
-    show.cues.splice(Math.max(0, Math.min(show.cues.length, to > from ? to - 1 : to)), 0, c);
+    checkpoint(null, cueLbl('u.move', L[from]));
+    const [c] = L.splice(from, 1);
+    L.splice(Math.max(0, Math.min(L.length, to > from ? to - 1 : to)), 0, c);
     changed({ insp: true });
   }
   function deleteCue(id) {
-    const i = show.cues.findIndex(c => c.id === id); if (i < 0) return;
-    const name = show.cues[i].name || T('untitled');
-    checkpoint(null, cueLbl('u.del', show.cues[i]));
-    show.cues.splice(i, 1);
-    if (selId === id) selId = (show.cues[i] || show.cues[i - 1] || {}).id ?? null;
+    const L = list(), i = L.findIndex(c => c.id === id); if (i < 0) return;
+    const name = L[i].name || T('untitled');
+    checkpoint(null, cueLbl('u.del', L[i]));
+    L.splice(i, 1);
+    if (selId === id) selId = (L[i] || L[i - 1] || {}).id ?? null;
     changed({ code: true, insp: true });
     toast(T('toast.deleted', name));
   }
@@ -1142,11 +1244,11 @@ function startControl() {
     ta.scrollTop = Math.max(0, (n - 4) * parseFloat(getComputedStyle(ta).lineHeight));
   });
   $('#iUp').addEventListener('click', () => { const i = selIndex(); if (i > 0) moveCue(selId, i - 1); });
-  $('#iDown').addEventListener('click', () => { const i = selIndex(); if (i >= 0 && i < show.cues.length - 1) moveCue(selId, i + 2); });
+  $('#iDown').addEventListener('click', () => { const i = selIndex(); if (i >= 0 && i < list().length - 1) moveCue(selId, i + 2); });
   $('#iDup').addEventListener('click', () => { const c = cueById(selId); if (c) addCues([{ ...c, id: uid(), name: `${c.name} ${T('copy')}` }]); });
   $('#iDel').addEventListener('click', () => deleteCue(selId));
   $('#bAdd').addEventListener('click', () => { addCues([{ id: uid(), name: T('new.name'), trans: 'cut', dur: 2, code: NEW_CUE_CODE }]); $('#iName').select(); });
-  $('#bExamples').addEventListener('click', () => { const cs = exampleCues(); addCues(cs, show.cues.length - 1); toast(T('toast.added', cs.length)); });
+  $('#bExamples').addEventListener('click', () => { const cs = exampleCues(); addCues(cs, list().length - 1); toast(T('toast.added', cs.length)); });
   $('#errBadge').addEventListener('click', e => select(e.currentTarget.dataset.id, { scroll: true }));
 
   /* ----- cue list: click, drag to reorder ----- */
@@ -1171,22 +1273,145 @@ function startControl() {
     if (!dragId) return;
     const r = e.target.closest('.cue'); e.preventDefault();
     if (r) {
-      const to = show.cues.findIndex(c => c.id === r.dataset.id) + (r.classList.contains('drop-after') ? 1 : 0);
+      const to = list().findIndex(c => c.id === r.dataset.id) + (r.classList.contains('drop-after') ? 1 : 0);
       moveCue(dragId, to);
     }
     clearDrop(); dragId = null;
   });
   rows.addEventListener('dragend', () => { clearDrop(); dragId = null; $$('.cue.dragging').forEach(r => r.classList.remove('dragging')); });
 
+  /* ----- pages ----- */
+  const prow = $('#pageRows');
+  let pageDragId = null, pgEditing = null;
+  function renderPages() {
+    if (pgEditing) return; // don't throw away a name being typed
+    const cur = page();
+    prow.innerHTML = show.pages.map((pg, i) => {
+      const live = !!liveId && pg.cues.some(c => c.id === liveId), err = pg.cues.some(c => errOf(c.id));
+      const cls = ['pg', pg.id === cur.id && 'sel', live && 'live'].filter(Boolean).join(' ');
+      const endKey = pg.end === 'next' ? 'end.next' : 'end.stop';
+      return `<div class="${cls}" data-pid="${pg.id}" draggable="true"><span class="c-grip" title="${esc(T('grip.title'))}">${GRIP}</span><span class="c-num">${i + 1}</span><span class="p-name" title="${esc(T('page.renameT'))}">${esc(pg.name) || `<span style="color:var(--faint)">${esc(T('untitledPage'))}</span>`}</span><span>${err ? '<span class="dot err"></span>' : ''}</span><button class="p-end${pg.end === 'next' ? ' next' : ''}" data-end title="${esc(T(endKey + 'T'))}">${esc(T(endKey))}</button></div>`;
+    }).join('');
+    $('#pDel').disabled = show.pages.length < 2;
+  }
+  function openPage(pid) {
+    if (pid === page().id) return; // clicking the page you are on never moves NEXT
+    const pg = show.pages.find(x => x.id === pid); if (!pg) return;
+    pageId = pid; selId = (pg.cues[0] || {}).id ?? null; pvStart = now(); savePlayback();
+    renderList(); renderTransport(); renderInspector(); $('#cues').scrollTop = 0;
+  }
+  function renamePage(pid) {
+    const row = prow.querySelector(`.pg[data-pid="${pid}"]`), pg = show.pages.find(x => x.id === pid);
+    if (!row || !pg || pgEditing) return;
+    pgEditing = pid; row.draggable = false;
+    const before = pg.name, inp = document.createElement('input');
+    inp.className = 'inp p-inp'; inp.value = pg.name; inp.maxLength = 120; inp.spellcheck = false; inp.autocomplete = 'off';
+    row.querySelector('.p-name').replaceWith(inp); inp.focus(); inp.select();
+    let done = false;
+    const finish = keep => {
+      if (done) return; done = true;
+      if (!keep) pg.name = before;
+      pgEditing = null; save(); renderList(); renderTransport();
+    };
+    inp.addEventListener('input', () => { checkpoint('pageName:' + pid, T('u.of', T('u.pageName'), before || T('untitledPage'))); pg.name = inp.value; save(); });
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); } // Esc here cancels; it is not STOP
+    });
+    inp.addEventListener('blur', () => finish(true));
+  }
+  function movePage(id, to) {
+    const from = show.pages.findIndex(pg => pg.id === id); if (from < 0) return;
+    checkpoint(null, T('u.of', T('u.movePage'), pageLabel(show.pages[from])));
+    const [pg] = show.pages.splice(from, 1);
+    show.pages.splice(Math.max(0, Math.min(show.pages.length, to > from ? to - 1 : to)), 0, pg);
+    changed();
+  }
+  function moveCueToPage(id, pid) {
+    const from = pageOf(id), to = show.pages.find(pg => pg.id === pid);
+    if (!from || !to || from === to) return;
+    const i = from.cues.findIndex(c => c.id === id), c = from.cues[i];
+    checkpoint(null, cueLbl('u.toPage', c));
+    from.cues.splice(i, 1); to.cues.push(c);
+    if (selId === id) selId = (from.cues[i] || from.cues[i - 1] || {}).id ?? null;
+    changed({ insp: true });
+    toast(T('toast.toPage', c.name || T('untitled'), pageLabel(to)));
+  }
+  prow.addEventListener('click', e => {
+    const row = e.target.closest('.pg'); if (!row || pgEditing) return;
+    const pg = show.pages.find(x => x.id === row.dataset.pid); if (!pg) return;
+    if (e.target.closest('[data-end]')) {
+      checkpoint(null, T('u.of', T('u.pageEnd'), pageLabel(pg)));
+      pg.end = pg.end === 'next' ? 'stop' : 'next';
+      changed(); return;
+    }
+    openPage(pg.id);
+  });
+  prow.addEventListener('dblclick', e => {
+    const row = e.target.closest('.pg'); if (!row || e.target.closest('[data-end]')) return;
+    renamePage(row.dataset.pid);
+  });
+  prow.addEventListener('dragstart', e => {
+    const row = e.target.closest('.pg'); if (!row || pgEditing) return;
+    pageDragId = row.dataset.pid; row.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/x-gcl-page', pageDragId);
+  });
+  const clearPgDrop = () => $$('.pg.drop-before,.pg.drop-after,.pg.drop-into').forEach(x => x.classList.remove('drop-before', 'drop-after', 'drop-into'));
+  prow.addEventListener('dragover', e => {
+    const row = e.target.closest('.pg'); if (!row) return;
+    if (pageDragId) { // reorder pages
+      e.preventDefault(); clearPgDrop();
+      const b = row.getBoundingClientRect();
+      row.classList.add(e.clientY < b.top + b.height / 2 ? 'drop-before' : 'drop-after');
+    } else if (dragId) { // a cue dragged onto a page moves there
+      e.preventDefault(); clearPgDrop();
+      if (row.dataset.pid !== (pageOf(dragId) || {}).id) row.classList.add('drop-into');
+    }
+  });
+  prow.addEventListener('dragleave', e => { if (!prow.contains(e.relatedTarget)) clearPgDrop(); });
+  prow.addEventListener('drop', e => {
+    const row = e.target.closest('.pg'); e.preventDefault();
+    if (row && pageDragId) movePage(pageDragId, show.pages.findIndex(pg => pg.id === row.dataset.pid) + (row.classList.contains('drop-after') ? 1 : 0));
+    else if (row && dragId) moveCueToPage(dragId, row.dataset.pid);
+    clearPgDrop(); pageDragId = null; dragId = null;
+  });
+  prow.addEventListener('dragend', () => { clearPgDrop(); pageDragId = null; $$('.pg.dragging').forEach(x => x.classList.remove('dragging')); });
+  $('#bAddPage').addEventListener('click', () => {
+    checkpoint(null, T('u.addPage'));
+    const pg = newPage(show.pages.length + 1);
+    show.pages.splice(show.pages.indexOf(page()) + 1, 0, pg);
+    pageId = pg.id; selId = null;
+    changed({ insp: true });
+    renamePage(pg.id);
+  });
+  $('#pDup').addEventListener('click', () => {
+    const src = page();
+    checkpoint(null, T('u.of', T('u.dupPage'), pageLabel(src)));
+    const pg = { id: uid(), name: `${src.name} ${T('copy')}`.trim(), end: src.end, cues: src.cues.map(c => ({ ...c, id: uid() })) };
+    show.pages.splice(show.pages.indexOf(src) + 1, 0, pg);
+    pageId = pg.id; selId = (pg.cues[0] || {}).id ?? null;
+    changed({ code: true, insp: true });
+  });
+  $('#pDel').addEventListener('click', () => {
+    if (show.pages.length < 2) return;
+    const pg = page(), i = show.pages.indexOf(pg);
+    checkpoint(null, T('u.of', T('u.delPage'), pageLabel(pg)));
+    show.pages.splice(i, 1);
+    const np = show.pages[i] || show.pages[i - 1];
+    pageId = np.id; selId = (np.cues[0] || {}).id ?? null;
+    changed({ code: true, insp: true });
+    toast(T('toast.delPage', pageLabel(pg)));
+  });
+
   /* ----- files: import / export / load shaders / drop ----- */
   function importShow(o, fileName) {
     const s = normShow(o);
     if (!s) { toast(T('toast.badFile', fileName)); return; }
-    if (show.cues.length && !confirm(T('confirm.import'))) return;
+    if (allCues().length && !confirm(T('confirm.import'))) return;
     checkpoint(null, T('u.import'));
-    show = s; selId = show.cues.length ? show.cues[0].id : null; pvStart = now();
-    saveNow(); compileAll(); sendSync(); renderAll();
-    toast(T('toast.imported', show.cues.length));
+    show = s; pageId = show.pages[0].id; selId = (show.pages[0].cues[0] || {}).id ?? null; pvStart = now();
+    saveNow(); savePlayback(); compileAll(); sendSync(); renderAll();
+    toast(T('toast.imported', allCues().length));
   }
   async function handleFiles(files) {
     const added = [];
@@ -1227,10 +1452,10 @@ function startControl() {
     toast(T('toast.downloaded', fileName));
   });
   $('#bNew').addEventListener('click', () => {
-    if (show.cues.length && !confirm(T('confirm.new'))) return;
+    if (allCues().length && !confirm(T('confirm.new'))) return;
     checkpoint(null, T('u.new'));
-    show = { name: '', scale: 1, cues: [] }; selId = null;
-    saveNow(); compileAll(); sendSync(); renderAll();
+    show = { name: '', scale: 1, pages: [newPage(1)] }; pageId = show.pages[0].id; selId = null;
+    saveNow(); savePlayback(); compileAll(); sendSync(); renderAll();
   });
   let dragDepth = 0;
   const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
@@ -1322,7 +1547,7 @@ function startControl() {
         e.preventDefault();
         const i = selIndex(); if (i < 0) return;
         if (e.key === 'ArrowUp' && i > 0) moveCue(selId, i - 1);
-        else if (e.key === 'ArrowDown' && i < show.cues.length - 1) moveCue(selId, i + 2);
+        else if (e.key === 'ArrowDown' && i < list().length - 1) moveCue(selId, i + 2);
         scrollToSel(); return;
       }
     }
@@ -1331,10 +1556,10 @@ function startControl() {
     else if (e.code === 'KeyF') { e.preventDefault(); toggleFs(); }
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      if (!show.cues.length) return;
+      const L = list(); if (!L.length) return;
       const i = selIndex(), d = e.key === 'ArrowDown' ? 1 : -1;
-      const j = i < 0 ? (d > 0 ? 0 : show.cues.length - 1) : Math.max(0, Math.min(show.cues.length - 1, i + d));
-      select(show.cues[j].id, { scroll: true });
+      const j = i < 0 ? (d > 0 ? 0 : L.length - 1) : Math.max(0, Math.min(L.length - 1, i + d));
+      select(L[j].id, { scroll: true });
     }
   });
   // Space must never "click" a focused button instead of GO.
@@ -1380,9 +1605,9 @@ function startControl() {
     try { const s = normShow(JSON.parse(store.get(SHOW_KEY))); if (s) show = s; } catch (e) {}
     try {
       const lv = JSON.parse(store.get(LIVE_KEY));
-      if (lv && Array.isArray(lv.layers)) { layers = lv.layers; liveId = lv.liveId ?? null; selId = lv.selId ?? null; }
+      if (lv && Array.isArray(lv.layers)) { layers = lv.layers; liveId = lv.liveId ?? null; selId = lv.selId ?? null; if (lv.pageId) pageId = lv.pageId; }
     } catch (e) {}
-    if (!cueById(selId)) selId = null;
+    fixState();
     compileAll(); renderAll();
   }
   function setActive(on, wasViewOnly) {
@@ -1428,7 +1653,7 @@ function startControl() {
   compileAll(); // compile every cue now, before the show starts
   renderAll(); updateOutStatus();
   // For tests in the browser console: GCL.errors()
-  window.GCL = { go, stop, undo, redo, active: () => active, show: () => show, layers: () => layers, errors: () => show.cues.map(c => [c.name, errOf(c.id)]) };
+  window.GCL = { go, stop, undo, redo, active: () => active, show: () => show, layers: () => layers, pages: () => show.pages, page: () => pageId, errors: () => allCues().map(c => [c.name, errOf(c.id)]) };
 }
 
 /* =========================================================
@@ -1504,13 +1729,23 @@ const HELP = {
         </ol>`],
       ['cues', 'Cues', `
         <ul>
-          <li>The list plays from top to bottom. The row marked <b>NEXT</b> is what GO plays next. <b>▶</b> marks the cue on screen now.</li>
+          <li>The cue list shows the cues of the page you are on, and plays from top to bottom. The row marked <b>NEXT</b> is what GO plays next. <b>▶</b> marks the cue on screen now.</li>
           <li>Click a cue to make it NEXT and edit it on the right. ${K('↑')} ${K('↓')} also choose.</li>
           <li><b>Name</b>: type it in the editor, or double-click a row.</li>
           <li><b>Transition</b>: <b>Cut</b> switches at once. <b>Fade</b> crossfades from the picture before it, over the seconds you set (0–60).</li>
           <li><b>Reorder</b>: drag a row by its handle (the dots on the left), use the arrow buttons in the editor, or ${K(KEYNAMES.up)} / ${K(KEYNAMES.down)}.</li>
           <li><b>Duplicate</b>: the copy button in the editor.</li>
           <li><b>Delete</b>: the trash button or ${K(KEYNAMES.del)}. There is no confirmation; ${K(KEYNAMES.undo)} brings the cue back.</li>
+        </ul>`],
+      ['pages', 'Pages', `
+        <ul>
+          <li>Pages split a show into parts, like scenes or songs. The pages are listed on the left of the cue list.</li>
+          <li>Click a page to go to it. Its first cue becomes NEXT. What is on the output does not change. Clicking the page you are already on does nothing, so NEXT stays where it is.</li>
+          <li>The button on each page sets what happens after its last cue. <b>Next ▶</b>: NEXT moves on to the first cue of the next page, and the list shows that page. <b>End</b>: GO stops there until you choose a page or a cue. Click the button to switch.</li>
+          <li>The page with the cue on screen now is marked in green. When that cue is on another page, its page name is shown before it in <b>Now</b>.</li>
+          <li><b>New Page</b> adds an empty page after the one you are on. Double-click a page to rename it. Drag a page by its handle to reorder.</li>
+          <li>To move a cue to another page, drag it onto that page.</li>
+          <li>The buttons under the pages duplicate or delete the page you are on. ${K(KEYNAMES.undo)} brings a deleted page back.</li>
         </ul>`],
       ['code', 'Writing Shaders', `
         <ul>
@@ -1547,7 +1782,7 @@ const HELP = {
         <ul>
           <li>The show is saved in this browser automatically.</li>
           <li><b>Export</b> saves the show as a <code>.json</code> file with all the shader code inside. In Chrome and Edge you choose where to save it; other browsers put it in the Downloads folder.</li>
-          <li><b>Import…</b> opens a <code>.json</code> show (you can also drop one onto the window). It replaces the current show; ${K(KEYNAMES.undo)} brings the old one back.</li>
+          <li><b>Import…</b> opens a <code>.json</code> show (you can also drop one onto the window). Files saved before pages existed open as one page. It replaces the current show; ${K(KEYNAMES.undo)} brings the old one back.</li>
           <li>The browser's saved data can be cleared, so export a copy before a show.</li>
           <li><b>New Show</b> starts with an empty list.</li>
         </ul>`],
@@ -1581,6 +1816,7 @@ const HELP = {
       ['check', 'Before the Show', `
         <ul>
           <li>Open the show and check that no cue has a red dot. The top bar says how many cues have errors.</li>
+          <li>Check the button on each page: <b>Next ▶</b> to go on, <b>End</b> to stop there.</li>
           <li>Try it on the real projector or screen, in fullscreen, and watch for stutter.</li>
           <li>Export a backup copy.</li>
           <li>If the computer struggles, turn the preview <b>Off</b> and close other apps and tabs.</li>
@@ -1609,13 +1845,23 @@ const HELP = {
         </ol>`],
       ['cues', 'キュー', `
         <ul>
-          <li>リストは上から順に再生されます。<b>次</b>の印が付いた行が、次に GO で流れるキューです。<b>▶</b> は、いま画面に出ているキューです。</li>
+          <li>キューリストには、いま開いているページのキューが並び、上から順に再生されます。<b>次</b>の印が付いた行が、次に GO で流れるキューです。<b>▶</b> は、いま画面に出ているキューです。</li>
           <li>キューをクリックすると「次」になり、右側で編集できます。${K('↑')} ${K('↓')} でも選べます。</li>
           <li><b>名前</b>：右側の欄に入力するか、行をダブルクリックします。</li>
           <li><b>切り替え</b>：<b>カット</b>はすぐに切り替わります。<b>フェード</b>は、前の映像から指定した秒数（0〜60秒）をかけて重なりながら切り替わります。</li>
           <li><b>並べ替え</b>：行の左にある点の部分をつかんでドラッグするか、右側の矢印ボタン、または ${K(KEYNAMES.up)} / ${K(KEYNAMES.down)} を使います。</li>
           <li><b>複製</b>：右側の複製ボタンを押します。</li>
           <li><b>削除</b>：ゴミ箱ボタンか ${K(KEYNAMES.del)}。確認は出ません。間違えたら ${K(KEYNAMES.undo)} で元に戻せます。</li>
+        </ul>`],
+      ['pages', 'ページ', `
+        <ul>
+          <li>ページは、ショーを場面や曲ごとに分けるためのものです。キューリストの左に、ページの一覧があります。</li>
+          <li>ページをクリックすると、そのページに移り、1番目のキューが「次」になります。出力の映像は変わりません。いま開いているページをクリックしても何も起きないので、「次」は動きません。</li>
+          <li>各ページのボタンで、最後のキューのあとの動きを決めます。<b>次へ ▶</b>：「次」が次のページの1番目に進み、リストもそのページに変わります。<b>終わり</b>：ページやキューを選ぶまで、GO はそこで止まります。ボタンを押すと切り替わります。</li>
+          <li>いま画面に出ているキューのページは、緑で示されます。そのキューが別のページにあるときは、<b>再生中</b>にページの名前も出ます。</li>
+          <li><b>新しいページ</b>で、いま開いているページのすぐ後ろに空のページを足します。ページをダブルクリックすると名前を変えられます。左の点の部分をつかんでドラッグすると並べ替えられます。</li>
+          <li>キューを別のページに移すには、キューをそのページの上にドラッグします。</li>
+          <li>ページ一覧の下のボタンで、いま開いているページを複製・削除できます。削除しても ${K(KEYNAMES.undo)} で元に戻せます。</li>
         </ul>`],
       ['code', 'シェーダーの書き方', `
         <ul>
@@ -1652,7 +1898,7 @@ const HELP = {
         <ul>
           <li>ショーは、このブラウザに自動で保存されます。</li>
           <li><b>書き出す</b>で、シェーダーのコードを全部含んだ <code>.json</code> ファイルとして保存できます。Chrome と Edge では保存先を選べます。ほかのブラウザでは、ダウンロードフォルダに保存されます。</li>
-          <li><b>読み込む…</b>で <code>.json</code> のショーを開きます（画面にドロップしても開けます）。いまのショーと入れ替わりますが、${K(KEYNAMES.undo)} で元に戻せます。</li>
+          <li><b>読み込む…</b>で <code>.json</code> のショーを開きます（画面にドロップしても開けます）。いまのショーと入れ替わりますが、${K(KEYNAMES.undo)} で元に戻せます。ページ機能より前に保存したファイルは、1つのページとして開きます。</li>
           <li>ブラウザに保存したデータは消えることがあるので、本番の前に書き出しておきましょう。</li>
           <li><b>新しいショー</b>で、空のリストから始めます。</li>
         </ul>`],
@@ -1686,6 +1932,7 @@ const HELP = {
       ['check', '本番の前に', `
         <ul>
           <li>ショーを開いて、赤い点の付いたキューがないか確かめます。エラーがあると、上に「◯個のキューにエラーがあります」と出ます。</li>
+          <li>各ページのボタンを確かめます。続けるなら<b>次へ ▶</b>、そこで止めるなら<b>終わり</b>です。</li>
           <li>本番と同じプロジェクターや画面で、全画面にして、カクつかないか見ます。</li>
           <li>書き出して、控えのファイルを作っておきます。</li>
           <li>パソコンが重そうなら、プレビューを<b>オフ</b>にして、ほかのアプリやタブを閉じます。</li>
