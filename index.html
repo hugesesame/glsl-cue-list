@@ -80,6 +80,34 @@ kbd{font-size:.85em;border:1px solid var(--line2);border-bottom-width:2px;border
 .dot.err{background:var(--err);box-shadow:0 0 8px rgba(255,107,107,.55)}
 .dot.warn{background:var(--warn);box-shadow:0 0 8px rgba(255,196,107,.5)}
 
+/* ===== MIDI remote: a button in the top bar and the panel under it ===== */
+.midi-wrap{position:relative;flex-shrink:0}
+#bMidi{font-family:var(--mono);letter-spacing:.06em}
+/* The dot flashes each time a MIDI message arrives. */
+.dot.hit{animation:dothit .3s ease-out}
+@keyframes dothit{from{background:#fff;box-shadow:0 0 10px rgba(255,255,255,.8)}}
+.midi-pop{position:absolute;top:calc(100% + 10px);right:0;z-index:25;width:410px;max-width:calc(100vw - 32px);background:var(--panel);border:1px solid var(--line2);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.55);font-size:12.5px;line-height:1.5}
+.mp-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.mp-head h2{margin:0;flex:1;font-size:13px;font-weight:600}
+.mp-row{display:flex;align-items:center;gap:10px;padding:10px 14px 0;color:var(--muted)}
+.mp-row select{flex:1;min-width:0}
+.mp-status{display:flex;gap:8px;align-items:flex-start;padding:8px 14px 12px;color:var(--text2);border-bottom:1px solid var(--line)}
+.mp-status .dot{margin-top:6px}
+.mp-status.warn{color:var(--warn)}
+.mp-map{width:100%;border-collapse:collapse}
+.mp-map td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.mp-map td:first-child{padding-left:14px;width:112px;color:var(--text2);white-space:nowrap}
+.mp-map td:last-child{padding-right:14px;text-align:right;white-space:nowrap}
+.mp-map .btn{min-width:64px;justify-content:center}
+.mp-map .icbtn{display:inline-grid;vertical-align:middle;margin-left:6px}
+.mp-msg{font:12px var(--mono);color:var(--text);white-space:nowrap}
+@media (max-width:480px){.mp-map td:first-child{width:auto;padding-right:8px}}
+.mp-msg.none{color:var(--faint)}
+.mp-msg.learn{color:var(--accent)}
+.mp-last{padding:10px 14px;font:11.5px/1.5 var(--mono);color:var(--muted)}
+.mp-last.got{color:var(--text2)}
+.mp-foot{margin:0;padding:0 14px 12px;color:var(--muted);font-size:12px;line-height:1.55}
+
 /* ===== Transport ===== */
 .list-area{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
 .lists{flex:1;min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr)}
@@ -207,6 +235,10 @@ textarea.code:focus{border-color:var(--accent-line);outline:none}
 @media (max-width:900px){
   body{overflow:auto}
   .app{height:auto;min-height:100vh;grid-template-rows:auto auto auto} /* the top bar may wrap to two lines */
+  /* The MIDI button can land anywhere in the wrapped bar: open its panel under the whole bar instead. */
+  .top{position:relative}
+  .midi-wrap{position:static}
+  .midi-pop{top:calc(100% + 6px);left:16px;right:auto}
   .main{grid-template-columns:minmax(0,1fr)}
   .list-area{border-right:0;border-bottom:1px solid var(--line)}
   .lists{grid-template-columns:minmax(0,1fr)}
@@ -265,6 +297,17 @@ body.idle .out-hint{opacity:0}
     <button class="btn" id="bImport" data-i18n="btn.import"></button>
     <button class="btn" id="bExport" data-i18n="btn.export"></button>
     <button class="btn on" id="bOutput"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2.5" width="13" height="9" rx="1.5"/><path d="M5.5 14h5M8 11.5V14"/></svg><span data-i18n="btn.output"></span></button>
+    <div class="midi-wrap">
+      <button class="btn" id="bMidi" aria-expanded="false" aria-controls="midiPop" data-i18n-title="midi.title"><span class="dot" id="midiDot"></span>MIDI</button>
+      <div class="midi-pop" id="midiPop" role="dialog" aria-labelledby="midiHead" hidden>
+        <div class="mp-head"><h2 id="midiHead" data-i18n="midi.head"></h2><div class="seg" id="midiOnOff"><button data-on="1" data-i18n="midi.on"></button><button data-on="0" data-i18n="midi.off"></button></div></div>
+        <label class="mp-row"><span data-i18n="midi.input"></span><select class="inp" id="midiIn"></select></label>
+        <div class="mp-status" id="midiStatus"><span class="dot"></span><span id="midiStatusText"></span></div>
+        <table class="mp-map" id="midiMap"></table>
+        <div class="mp-last" id="midiLast"></div>
+        <p class="mp-foot" data-i18n="midi.foot"></p>
+      </div>
+    </div>
     <div class="lang" role="group" aria-label="Language"><button class="lang-btn" data-lang="en">EN</button><button class="lang-btn" data-lang="ja">JPN</button></div>
     <button class="btn ghost" id="bHelp" data-i18n="btn.help"></button>
     <button class="icbtn" id="bFull"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path class="fs-in" d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/><path class="fs-out" d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg></button>
@@ -464,6 +507,21 @@ const UI = {
     'toast.saveFail': 'Could not save in this browser. Use Export to keep your show.',
     'out.title': 'GLSL Cue List — Output', 'out.waiting': 'Waiting for the cue list…',
     'out.hint': 'Double-click or press F for fullscreen · Space GO · Esc STOP',
+    'midi.title': 'MIDI Remote: Run GO and STOP from MIDI', 'midi.head': 'MIDI Remote', 'midi.on': 'On', 'midi.off': 'Off',
+    'midi.input': 'Input', 'midi.all': 'All Inputs', 'midi.gone': '(Previous Input, Not Found)',
+    'midi.s.off': 'Off. Turn it on to run GO and STOP from a MIDI key, pad, foot switch or another app.',
+    'midi.s.starting': 'Starting… If the browser asks, allow MIDI.',
+    'midi.s.on': n => n === 1 ? 'Receiving from 1 input' : `Receiving from ${n} inputs`,
+    'midi.s.noApi': 'This browser cannot use MIDI. Use Chrome or Edge.',
+    'midi.s.denied': 'MIDI is blocked for this page. Allow it from the icon at the left of the address bar, then turn MIDI on again.',
+    'midi.s.noInputs': 'No MIDI inputs found. Connect a device, or on a Mac turn on the IAC Driver in Audio MIDI Setup.',
+    'midi.s.missing': 'The chosen input is not connected. Choose another one, or All Inputs.',
+    'midi.a.go': 'GO', 'midi.a.stop': 'STOP', 'midi.a.prev': 'Previous Cue', 'midi.a.next': 'Next Cue',
+    'midi.learn': 'Learn', 'midi.cancel': 'Cancel', 'midi.learning': 'Press a key or pad…', 'midi.clear': 'Clear', 'midi.none': 'Not Set',
+    'midi.note': n => `Note ${n}`, 'midi.cc': n => `CC ${n}`, 'midi.pc': n => `Program ${n}`, 'midi.ch': c => `Ch ${c}`, 'midi.anyCh': 'Any Ch',
+    'midi.lastNone': 'Last: nothing received yet', 'midi.last': (m, what, t) => `Last: ${m} → ${what} · ${t}`,
+    'midi.unassigned': 'not assigned', 'midi.learned': 'learned',
+    'midi.foot': 'Only the page that runs the show listens. These settings stay on this computer and are not saved in the show file.',
   },
   ja: {
     'show.name': 'ショーの名前', untitled: '名前のないショー', 'demo.name': 'デモ',
@@ -527,6 +585,21 @@ const UI = {
     'toast.saveFail': 'このブラウザに保存できませんでした。「書き出す」でショーを保存してください。',
     'out.title': 'GLSL Cue List — 出力', 'out.waiting': 'キューリストを待っています…',
     'out.hint': 'ダブルクリックか F キーで全画面 · Space で GO · Esc で STOP',
+    'midi.title': 'MIDI で GO・STOP を操作', 'midi.head': 'MIDI で操作', 'midi.on': 'オン', 'midi.off': 'オフ',
+    'midi.input': '入力', 'midi.all': 'すべての入力', 'midi.gone': '（前回の入力・見つかりません）',
+    'midi.s.off': 'オフです。オンにすると、MIDI のキー・パッド・フットスイッチや、ほかのアプリから GO・STOP できます。',
+    'midi.s.starting': '開始中… ブラウザに聞かれたら、MIDI を「許可」してください。',
+    'midi.s.on': n => `受信中（入力 ${n} 個）`,
+    'midi.s.noApi': 'このブラウザは MIDI を使えません。Chrome か Edge を使ってください。',
+    'midi.s.denied': 'このページでは MIDI がブロックされています。アドレスバーの左のアイコンから許可して、もう一度オンにしてください。',
+    'midi.s.noInputs': 'MIDI の入力が見つかりません。機器をつなぐか、Mac なら「Audio MIDI 設定」で IAC ドライバをオンにしてください。',
+    'midi.s.missing': '選んだ入力がつながっていません。ほかの入力か「すべての入力」を選んでください。',
+    'midi.a.go': 'GO', 'midi.a.stop': 'STOP', 'midi.a.prev': '前のキュー', 'midi.a.next': '次のキュー',
+    'midi.learn': '割り当てる', 'midi.cancel': 'やめる', 'midi.learning': 'キーかパッドを押してください…', 'midi.clear': '外す', 'midi.none': '未設定',
+    'midi.note': n => `ノート ${n}`, 'midi.cc': n => `CC ${n}`, 'midi.pc': n => `プログラム ${n}`, 'midi.ch': c => `ch ${c}`, 'midi.anyCh': '全 ch',
+    'midi.lastNone': '最後に受けた MIDI：まだありません', 'midi.last': (m, what, t) => `最後に受けた MIDI：${m} → ${what}　${t}`,
+    'midi.unassigned': '割り当てなし', 'midi.learned': '割り当てました',
+    'midi.foot': '受けるのは、ショーを動かしているページだけです。この設定はこのパソコンに保存され、ショーのファイルには入りません。',
   },
 };
 function T(k, ...a) {
@@ -1599,6 +1672,7 @@ function startControl() {
     if (e.key === 'Escape') {
       e.preventDefault();
       if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+      if (!$('#midiPop').hidden) closeMidiPop();
       stop(); return;
     }
     // ⌘Z / ⇧⌘Z (Ctrl+Z / Ctrl+Y). In a text box, its own undo goes first (letter by letter);
@@ -1635,14 +1709,15 @@ function startControl() {
     if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) go(); }
     else if (e.code === 'KeyF') { e.preventDefault(); toggleFs(); }
-    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      const L = list(); if (!L.length) return;
-      const i = selIndex(), d = e.key === 'ArrowDown' ? 1 : -1;
-      const j = i < 0 ? (d > 0 ? 0 : L.length - 1) : Math.max(0, Math.min(L.length - 1, i + d));
-      select(L[j].id, { scroll: true });
-    }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); stepSel(e.key === 'ArrowDown' ? 1 : -1); }
   });
+  // Choose the cue below (d = 1) or above (d = -1) as NEXT: ↑ / ↓ and MIDI.
+  function stepSel(d) {
+    const L = list(); if (!L.length) return;
+    const i = selIndex();
+    const j = i < 0 ? (d > 0 ? 0 : L.length - 1) : Math.max(0, Math.min(L.length - 1, i + d));
+    select(L[j].id, { scroll: true });
+  }
   // Space must never "click" a focused button instead of GO.
   window.addEventListener('keyup', e => { if (e.code === 'Space' && !isTyping(e.target)) e.preventDefault(); });
   document.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
@@ -1650,7 +1725,7 @@ function startControl() {
   $('#bStop').addEventListener('click', stop);
 
   $$('.lang-btn').forEach(b => b.addEventListener('click', () => {
-    LANG = b.dataset.lang; store.set(LANG_KEY, LANG); renderAll(); updateOutStatus(); sendSync(); renderFs();
+    LANG = b.dataset.lang; store.set(LANG_KEY, LANG); renderAll(); updateOutStatus(); sendSync(); renderFs(); renderMidi();
     if (helpWin && !helpWin.closed) post(helpWin, { role: 'control', t: 'lang', lang: LANG });
   }));
 
@@ -1678,6 +1753,150 @@ function startControl() {
   document.addEventListener('fullscreenchange', renderFs);
   renderFs();
 
+  /* ----- MIDI remote ----- */
+  // GO / STOP / Previous / Next cue from a MIDI key, pad, foot switch, or another app (Show Tracks,
+  // QLab, ... through the IAC Driver on a Mac). The settings belong to this computer, not to the show,
+  // so they are kept in their own key and not exported. Only the page that runs the show listens.
+  const MIDI_KEY = 'glsl-cue-list:midi';
+  const MIDI_ACTS = ['go', 'stop', 'prev', 'next'];
+  // From the start: Note 60 = GO, Note 61 = STOP, on any channel (Note 60 is GO in Subtitle Display too).
+  const midiDefault = () => ({ on: false, input: '', map: { go: { t: 'note', ch: 0, n: 60 }, stop: { t: 'note', ch: 0, n: 61 }, prev: null, next: null } });
+  const okMsg = m => !!m && ['note', 'cc', 'pc'].includes(m.t) && Number.isInteger(m.n) && m.n >= 0 && m.n <= 127 && Number.isInteger(m.ch) && m.ch >= 0 && m.ch <= 16;
+  function loadMidi() {
+    const d = midiDefault();
+    try {
+      const v = JSON.parse(store.get(MIDI_KEY));
+      if (v && typeof v === 'object') {
+        d.on = !!v.on; d.input = typeof v.input === 'string' ? v.input : '';
+        if (v.map) for (const a of MIDI_ACTS) if (a in v.map) d.map[a] = okMsg(v.map[a]) ? { t: v.map[a].t, ch: v.map[a].ch, n: v.map[a].n } : null;
+      }
+    } catch (e) {}
+    return d;
+  }
+  let midi = loadMidi();
+  // midiState: off | starting | on | noApi | denied. learning: the action waiting for a message.
+  let midiAccess = null, midiState = 'off', midiReq = 0, learning = null, midiLast = null;
+  const ccLast = new Map(); // last value of each CC, to act only when a switch is pressed
+  const saveMidi = () => store.set(MIDI_KEY, JSON.stringify(midi));
+  const midiName = m => m ? `${T('midi.' + m.t, m.n)} · ${m.ch ? T('midi.ch', m.ch) : T('midi.anyCh')}` : T('midi.none');
+  // ch 0 means any channel.
+  const sameMsg = (a, b) => !!a && !!b && a.t === b.t && a.n === b.n && (!a.ch || !b.ch || a.ch === b.ch);
+
+  async function midiConnect() {
+    midiDisconnect();
+    if (!active || !midi.on) { midiState = 'off'; renderMidi(); return; }
+    if (!navigator.requestMIDIAccess) { midiState = 'noApi'; renderMidi(); return; }
+    const req = midiReq;
+    midiState = 'starting'; renderMidi();
+    try {
+      const acc = await navigator.requestMIDIAccess();
+      if (req !== midiReq) return; // turned off, or another page took over, while the browser was asking
+      midiAccess = acc;
+      acc.onstatechange = () => { bindMidi(); renderMidi(); }; // a device was plugged in or out
+      bindMidi(); midiState = 'on';
+    } catch (e) {
+      if (req !== midiReq) return;
+      midiState = 'denied';
+    }
+    renderMidi();
+  }
+  function midiDisconnect() {
+    midiReq++;
+    if (midiAccess) {
+      midiAccess.onstatechange = null;
+      for (const inp of midiAccess.inputs.values()) inp.onmidimessage = null;
+      midiAccess = null;
+    }
+    learning = null; ccLast.clear();
+  }
+  // Listen to the chosen input, or to all of them.
+  function bindMidi() {
+    if (!midiAccess) return;
+    for (const inp of midiAccess.inputs.values()) inp.onmidimessage = !midi.input || inp.id === midi.input ? onMidi : null;
+  }
+  function onMidi(e) {
+    const [st, d1 = 0, d2 = 0] = e.data;
+    if (st >= 0xF0) return; // clock, timecode and other messages without a channel
+    const type = st & 0xF0, ch = (st & 0x0F) + 1;
+    let m = null;
+    if (type === 0x90 && d2 > 0) m = { t: 'note', ch, n: d1 }; // note on (velocity 0 is a note off)
+    else if (type === 0xC0) m = { t: 'pc', ch, n: d1 };
+    else if (type === 0xB0) {
+      // A switch sends 127 when pressed and 0 when let go: act on the press only.
+      const k = ch * 128 + d1, was = ccLast.get(k) || 0;
+      ccLast.set(k, d2);
+      if (d2 >= 64 && was < 64) m = { t: 'cc', ch, n: d1 };
+    }
+    if (!m) return;
+    const dot = $('#midiDot'); dot.classList.remove('hit'); void dot.offsetWidth; dot.classList.add('hit');
+    if (learning) {
+      // One message does one action: take it away from any other action first.
+      for (const a of MIDI_ACTS) if (a !== learning && sameMsg(midi.map[a], m)) midi.map[a] = null;
+      midi.map[learning] = m; learning = null; saveMidi();
+      midiLast = { m, what: T('midi.learned'), at: new Date() };
+      renderMidi(); return;
+    }
+    const act = MIDI_ACTS.find(a => sameMsg(midi.map[a], m));
+    midiLast = { m, what: act ? T('midi.a.' + act) : T('midi.unassigned'), at: new Date() };
+    if (act === 'go') go();
+    else if (act === 'stop') stop();
+    else if (act) stepSel(act === 'next' ? 1 : -1);
+    renderMidiLast();
+  }
+
+  function renderMidi() {
+    $$('#midiOnOff button').forEach(b => b.classList.toggle('on', (b.dataset.on === '1') === midi.on));
+    const sel = $('#midiIn');
+    sel.innerHTML = '';
+    sel.append(new Option(T('midi.all'), ''));
+    if (midiAccess) for (const inp of midiAccess.inputs.values()) sel.append(new Option(inp.name || inp.id, inp.id));
+    if (midi.input && ![...sel.options].some(o => o.value === midi.input)) sel.append(new Option(T('midi.gone'), midi.input));
+    sel.value = midi.input; sel.disabled = !midi.on;
+    const n = midiAccess ? midiAccess.inputs.size : 0;
+    let st = midiState;
+    if (st === 'on' && !n) st = 'noInputs';
+    else if (st === 'on' && midi.input && !midiAccess.inputs.get(midi.input)) st = 'missing';
+    const dot = st === 'on' ? 'ok' : st === 'off' || st === 'starting' ? '' : 'warn';
+    $('#midiStatus').className = 'mp-status' + (dot === 'warn' ? ' warn' : '');
+    $('#midiStatus .dot').className = 'dot ' + dot;
+    $('#midiStatusText').textContent = T('midi.s.' + st, n);
+    $('#midiDot').className = 'dot ' + dot;
+    const X = '<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 2l6 6M8 2 2 8"/></svg>';
+    $('#midiMap').innerHTML = MIDI_ACTS.map(a => {
+      const m = midi.map[a], l = learning === a;
+      return `<tr><td>${esc(T('midi.a.' + a))}</td>`
+        + `<td><span class="mp-msg${l ? ' learn' : m ? '' : ' none'}">${esc(l ? T('midi.learning') : midiName(m))}</span></td>`
+        + `<td><button class="btn${l ? ' on' : ''}" data-learn="${a}"${midiState === 'on' ? '' : ' disabled'}>${esc(T(l ? 'midi.cancel' : 'midi.learn'))}</button>`
+        + `<button class="icbtn" data-clear="${a}" title="${esc(T('midi.clear'))}" aria-label="${esc(T('midi.clear') + ': ' + T('midi.a.' + a))}"${m ? '' : ' disabled'}>${X}</button></td></tr>`;
+    }).join('');
+    renderMidiLast();
+  }
+  function renderMidiLast() {
+    const L = midiLast, p2 = v => String(v).padStart(2, '0');
+    $('#midiLast').classList.toggle('got', !!L);
+    $('#midiLast').textContent = L ? T('midi.last', midiName(L.m), L.what, `${p2(L.at.getHours())}:${p2(L.at.getMinutes())}:${p2(L.at.getSeconds())}`) : T('midi.lastNone');
+  }
+  function closeMidiPop() {
+    if (learning) { learning = null; renderMidi(); }
+    $('#midiPop').hidden = true; $('#bMidi').setAttribute('aria-expanded', 'false');
+  }
+  $('#bMidi').addEventListener('click', () => {
+    if (!$('#midiPop').hidden) { closeMidiPop(); return; }
+    $('#midiPop').hidden = false; $('#bMidi').setAttribute('aria-expanded', 'true'); renderMidi();
+  });
+  document.addEventListener('pointerdown', e => { if (!$('#midiPop').hidden && !e.target.closest('.midi-wrap')) closeMidiPop(); });
+  $('#midiOnOff').addEventListener('click', e => {
+    const b = e.target.closest('[data-on]'); if (!b) return;
+    const on = b.dataset.on === '1'; if (on === midi.on) return;
+    midi.on = on; saveMidi(); midiConnect();
+  });
+  $('#midiIn').addEventListener('change', e => { midi.input = e.target.value; saveMidi(); bindMidi(); renderMidi(); e.target.blur(); });
+  $('#midiMap').addEventListener('click', e => {
+    const l = e.target.closest('[data-learn]'), c = e.target.closest('[data-clear]');
+    if (l) { learning = learning === l.dataset.learn ? null : l.dataset.learn; renderMidi(); }
+    else if (c) { midi.map[c.dataset.clear] = null; if (learning === c.dataset.clear) learning = null; saveMidi(); renderMidi(); }
+  });
+
   /* ----- one page runs the show ----- */
   // Two control pages would both drive the output (it would flip between them) and overwrite each
   // other's saves. A Web Lock picks one: the others are view-only and follow it, and take over when
@@ -1696,7 +1915,10 @@ function startControl() {
     $('#control').classList.toggle('view-only', !on);
     $('#dupBar').hidden = on;
     // inert: nothing in the list or editor can be clicked or focused while view-only
-    for (const el of [$('.main'), $('#showName'), $('#bNew'), $('#bImport'), $('#bExport'), $('#bOutput')]) el.inert = !on;
+    for (const el of [$('.main'), $('#showName'), $('#bNew'), $('#bImport'), $('#bExport'), $('#bOutput'), $('.midi-wrap')]) el.inert = !on;
+    if (!on) closeMidiPop();
+    if (on) midi = loadMidi(); // another page may have changed the settings
+    midiConnect();
     if (on) {
       if (wasViewOnly) { loadFromStore(); undoStack = []; redoStack = []; }
       saveNow(); sendSync(); savePlayback(); // so a view-only page sees this exact show
@@ -1733,8 +1955,10 @@ function startControl() {
   if (!R) toast(T('toast.noGL'));
   compileAll(); // compile every cue now, before the show starts
   renderAll(); updateOutStatus();
+  if (active) midiConnect(); else renderMidi(); // with Web Locks, taking the lock connects MIDI
   // For tests in the browser console: GCL.errors()
-  window.GCL = { go, stop, undo, redo, active: () => active, show: () => show, layers: () => layers, pages: () => show.pages, page: () => pageId, thumbs: () => thumbByCode.size, thumbQueue: () => thumbQueue.length, errors: () => allCues().map(c => [c.name, errOf(c.id)]) };
+  window.GCL = { go, stop, undo, redo, active: () => active, show: () => show, layers: () => layers, pages: () => show.pages, page: () => pageId, thumbs: () => thumbByCode.size, thumbQueue: () => thumbQueue.length, errors: () => allCues().map(c => [c.name, errOf(c.id)]),
+    midi: () => ({ ...midi, state: midiState, learning }), midiIn: data => onMidi({ data }) };
 }
 
 /* =========================================================
@@ -1882,6 +2106,27 @@ const HELP = {
           <li>The button at the top right, or ${K('F')}, makes the control window fullscreen.</li>
           <li>In fullscreen ${K('Esc')} still means STOP. To leave fullscreen, press ${K('F')} or hold ${K('Esc')}.</li>
         </ul>`],
+      ['midi', 'MIDI Remote', `
+        <p>Run GO and STOP from a MIDI key, pad or foot switch, or from another app such as Show Tracks or QLab. Use Chrome or Edge.</p>
+        <ol>
+          <li>Click <b>MIDI</b> at the top, then <b>On</b>. The first time, the browser asks to use MIDI devices: allow it.</li>
+          <li>Choose the <b>Input</b>, or leave it on <b>All Inputs</b>.</li>
+          <li>Send a message. The line at the bottom of the panel shows what arrived and what it did, so you can check the connection.</li>
+        </ol>
+        <table class="h-keys">
+          <tr class="grp"><td colspan="2">From the Start</td></tr>
+          <tr><td>Note 60</td><td>GO</td></tr>
+          <tr><td>Note 61</td><td>STOP</td></tr>
+        </table>
+        <ul>
+          <li>These work on any channel. To use other keys, press <b>Learn</b> next to an action, then press the key, pad or switch. Notes, Control Change (CC) and Program Change can be used. One message does one action: learning it for one action takes it away from another.</li>
+          <li><b>Previous Cue</b> / <b>Next Cue</b> choose the NEXT cue, the same as ${K('↑')} ${K('↓')}.</li>
+          <li>A switch that sends CC acts when pressed, not when let go. Note off is ignored.</li>
+          <li>From another app on the same Mac: open <b>Audio MIDI Setup</b>, choose Window ▸ Show MIDI Studio, double-click <b>IAC Driver</b> and turn on <b>Device is online</b>. Then send to the IAC bus from the other app. No cables are needed.</li>
+          <li>The dot on the <b>MIDI</b> button is green while receiving, and flashes each time a message arrives.</li>
+          <li>MIDI works even while you type in the editor. ${K('Esc')} is still STOP while the panel is open.</li>
+          <li>Only the page that runs the show listens. The settings stay on this computer; they are not in the exported show file. When the file is opened directly (not from a web address), the browser may ask for permission again each time.</li>
+        </ul>`],
       ['keys', 'Keyboard Shortcuts', `
         <table class="h-keys">
           <tr class="grp"><td colspan="2">Show</td></tr>
@@ -1904,6 +2149,7 @@ const HELP = {
           <li>Open the show and check that no cue has a red dot. The top bar says how many cues have errors.</li>
           <li>Check the button on each page: <b>Next ▶</b> to go on, <b>End</b> to stop there.</li>
           <li>Try it on the real projector or screen, in fullscreen, and watch for stutter.</li>
+          <li>If you use MIDI, check that the dot on <b>MIDI</b> is green, and send GO once from the real device or app.</li>
           <li>Export a backup copy.</li>
           <li>If the computer struggles, turn the preview <b>Off</b> and close other apps and tabs.</li>
         </ul>`],
@@ -2002,6 +2248,27 @@ const HELP = {
           <li>右上のボタンか ${K('F')} で、操作画面を全画面にします。</li>
           <li>全画面でも ${K('Esc')} は STOP のままです。全画面を終わるときは ${K('F')} を押すか、${K('Esc')} を長押しします。</li>
         </ul>`],
+      ['midi', 'MIDI で操作', `
+        <p>MIDI のキー・パッド・フットスイッチや、Show Tracks・QLab などほかのアプリから、GO と STOP ができます。Chrome か Edge で使います。</p>
+        <ol>
+          <li>上の <b>MIDI</b> を押して、<b>オン</b>にします。初めてのときは、ブラウザが MIDI 機器の使用の許可を求めるので「許可」を押します。</li>
+          <li><b>入力</b>を選びます（<b>すべての入力</b>のままでも使えます）。</li>
+          <li>MIDI を送ります。パネルのいちばん下に、受けた MIDI と何をしたかが出るので、つながったか確かめられます。</li>
+        </ol>
+        <table class="h-keys">
+          <tr class="grp"><td colspan="2">はじめからの割り当て</td></tr>
+          <tr><td>ノート 60</td><td>GO</td></tr>
+          <tr><td>ノート 61</td><td>STOP</td></tr>
+        </table>
+        <ul>
+          <li>どのチャンネルでも受けます。ほかのキーにしたいときは、動きの横の<b>割り当てる</b>を押してから、キー・パッド・スイッチを押します。ノート、コントロールチェンジ（CC）、プログラムチェンジが使えます。1つの MIDI は1つの動きだけ：割り当てると、ほかの動きからは外れます。</li>
+          <li><b>前のキュー</b>／<b>次のキュー</b>は、「次」のキューを選びます（${K('↑')} ${K('↓')} と同じ）。</li>
+          <li>CC を送るスイッチは、押したときに動き、離したときは何もしません。ノートオフは無視します。</li>
+          <li>同じ Mac のほかのアプリから送るとき：<b>Audio MIDI 設定</b>を開き、「ウインドウ」→「MIDI スタジオを表示」で <b>IAC ドライバ</b>をダブルクリックして、<b>装置はオンライン</b>にします。ほかのアプリからその IAC バスに送ります。ケーブルはいりません。</li>
+          <li><b>MIDI</b> ボタンの点は、受信中は緑になり、MIDI を受けるたびに光ります。</li>
+          <li>コードを入力している最中でも、MIDI は効きます。パネルを開いていても ${K('Esc')} は STOP です。</li>
+          <li>受けるのは、ショーを動かしているページだけです。設定はこのパソコンに保存され、書き出したショーのファイルには入りません。index.html を直接開いていると、開くたびに許可を聞かれることがあります。</li>
+        </ul>`],
       ['keys', 'キーボードショートカット', `
         <table class="h-keys">
           <tr class="grp"><td colspan="2">本番</td></tr>
@@ -2024,6 +2291,7 @@ const HELP = {
           <li>ショーを開いて、赤い点の付いたキューがないか確かめます。エラーがあると、上に「◯個のキューにエラーがあります」と出ます。</li>
           <li>各ページのボタンを確かめます。続けるなら<b>次へ ▶</b>、そこで止めるなら<b>終わり</b>です。</li>
           <li>本番と同じプロジェクターや画面で、全画面にして、カクつかないか見ます。</li>
+          <li>MIDI を使うなら、<b>MIDI</b> の点が緑か確かめて、本番の機器やアプリから一度 GO を送ってみます。</li>
           <li>書き出して、控えのファイルを作っておきます。</li>
           <li>パソコンが重そうなら、プレビューを<b>オフ</b>にして、ほかのアプリやタブを閉じます。</li>
         </ul>`],
