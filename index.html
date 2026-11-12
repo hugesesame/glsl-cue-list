@@ -4,7 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GLSL Cue List</title>
-<meta name="description" content="Line up GLSL shaders as cues and play them one by one with GO. Runs in the browser.">
+<meta name="description" content="Line up GLSL shaders as cues and play them one by one with GO, like a show control app. Fades, pages, operator memos, MIDI remote. Runs in the browser. English / 日本語.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="GLSL Cue List">
+<meta property="og:description" content="Play GLSL shaders as cues with GO, like a show control app. Runs in the browser. English / 日本語.">
+<meta property="og:url" content="https://hugesesame.github.io/glsl-cue-list/">
+<meta property="og:image" content="https://hugesesame.github.io/glsl-cue-list/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a0b0e">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0b0e'/%3E%3Crect x='6' y='8' width='20' height='3' rx='1' fill='%23e8eaef'/%3E%3Crect x='6' y='14.5' width='20' height='3' rx='1' fill='%232ecc71'/%3E%3Crect x='6' y='21' width='20' height='3' rx='1' fill='%23e8eaef'/%3E%3C/svg%3E">
 <style>
@@ -425,6 +431,7 @@ const now = () => performance.timeOrigin + performance.now();
 const IS_OUTPUT = new URLSearchParams(location.search).has('output');
 const IS_HELP = new URLSearchParams(location.search).has('help');
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+const VERSION = '0.9.0';
 const MOD = IS_MAC ? '⌘' : 'Ctrl+';
 // In fullscreen, let Esc reach the page (STOP) instead of leaving fullscreen. Chrome only; hold Esc to leave.
 const lockEsc = () => { try { navigator.keyboard?.lock?.(['Escape']).catch(() => {}); } catch (e) {} };
@@ -2315,7 +2322,7 @@ function startHelp() {
     document.documentElement.lang = LANG; document.title = T('help.title');
     const h = HELP[LANG]();
     root.innerHTML = `
-      <header class="h-top"><div class="logo">GLSL <b>CUE</b> LIST</div><span class="sub">HELP</span><span class="grow"></span>
+      <header class="h-top"><div class="logo">GLSL <b>CUE</b> LIST</div><span class="sub">HELP</span><span class="sub">v${VERSION}</span><span class="grow"></span>
         <div class="lang" role="group" aria-label="Language"><button class="lang-btn${LANG === 'en' ? ' on' : ''}" data-lang="en">EN</button><button class="lang-btn${LANG === 'ja' ? ' on' : ''}" data-lang="ja">JPN</button></div></header>
       <h1>${esc(T('help.title'))}</h1>
       <p class="h-lead">${h.lead}</p>
