@@ -198,7 +198,9 @@ kbd{font-size:.85em;border:1px solid var(--line2);border-bottom-width:2px;border
 @container cuecol (max-width:689px){.keys{display:none}}
 
 /* ===== Side: preview & inspector ===== */
-.side{display:flex;flex-direction:column;min-height:0;overflow:auto}
+/* The right column scrolls with the wheel or trackpad, but never shows its scroll bar. */
+.side{display:flex;flex-direction:column;min-height:0;overflow:auto;scrollbar-width:none}
+.side::-webkit-scrollbar{display:none}
 .pv{padding:14px 16px;border-bottom:1px solid var(--line)}
 .pv-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .res{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
